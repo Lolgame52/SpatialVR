@@ -1,0 +1,33 @@
+name: Build Monado OpenXR Runtime (Android)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-monado:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libeigen3-dev glslang-tools ninja-build python3 git
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Clone official Monado OpenXR Runtime
+        run: git clone --depth 1 https://gitlab.freedesktop.org/monado/monado.git monado
+
+      - name: Build Monado Android APK
+        working-directory: monado
+        run: |
+          chmod +x gradlew
+          ./gradlew :src:xrt:targets:openxr_android:assembleOutOfProcessDebug -PeigenIncludeDir=/usr/include/eigen3 --no-daemon ||           ./gradlew assembleDebug -PeigenIncludeDir=/usr/include/eigen3 --no-daemon
+
+      - name: Upload Monado OpenXR Runtime APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Monado-OpenXR-Runtime-APK
+          path: monado/src/xrt/targets/openxr_android/build/outputs/apk/**/*.apk

@@ -47,8 +47,9 @@ import java.io.ByteArrayOutputStream
 class MainActivity : AppCompatActivity(), SensorEventListener {
 
     companion object {
-        private const val BROWSER_W = 800
-        private const val BROWSER_H = 520
+        // HD-разрешение 3D-браузера для чёткого Google и YouTube
+        private const val BROWSER_W = 1280
+        private const val BROWSER_H = 720
     }
 
     private lateinit var webView: WebView
@@ -71,7 +72,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private var padGyroZ = 0f
     private var lastSensorPushMs = 0L
 
-    // Стрим скрытого нативного WebView прямо на 3D-панель браузера
     private val mainHandler = Handler(Looper.getMainLooper())
     private var browserCaptureBitmap: Bitmap? = null
     private var browserCaptureCanvas: Canvas? = null
@@ -85,7 +85,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         override fun run() {
             if (!isBrowserStreaming) return
             captureBrowserFrame()
-            mainHandler.postDelayed(this, 110L)
+            mainHandler.postDelayed(this, 90L)
         }
     }
 
@@ -125,17 +125,19 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         val root = FrameLayout(this)
 
-        // 1) Скрытый нативный браузер (открывает Google, YouTube и любые сайты без X-Frame-Options)
+        // 1) Скрытый HD-браузер (десктоп/планшетный вид 1280x720)
         browserWebView = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(BROWSER_W, BROWSER_H)
+            setInitialScale(100)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            // Планшетный/десктопный User-Agent, чтобы YouTube и Google не растягивались на пол-экрана
             settings.userAgentString =
-                "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+                "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     val safeUrl = (url ?: "").replace("'", "")
@@ -150,7 +152,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         browserCaptureCanvas = Canvas(browserCaptureBitmap!!)
         root.addView(browserWebView)
 
-        // 2) Основной полноэкранный слой WebGL 3D-комнаты и лаунчера
+        // 2) Основной слой WebGL 3D-комнаты и лаунчера
         webView = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -194,7 +196,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             lifecycleScope.launch(Dispatchers.Default) {
                 try {
                     val baos = ByteArrayOutputStream()
-                    copy.compress(Bitmap.CompressFormat.JPEG, 66, baos)
+                    // Высокое качество 82% для чёткого текста и видео
+                    copy.compress(Bitmap.CompressFormat.JPEG, 82, baos)
                     copy.recycle()
                     val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
                     withContext(Dispatchers.Main) {
@@ -384,12 +387,15 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 }
             }
             runOnUiThread {
-                webView.evaluateJavascript("window.onEnvReady && window.onEnvReady(true);", null)
+                webView.evaluateJavascript("window.onEnvReady && window.onEnvReady($cameraGranted);", null)
             }
         }
     }
 
     inner class NativeBridge {
+        @JavascriptInterface
+        fun isMonadoInstalled(): Boolean = appCatalog.isMonadoInstalled()
+
         @JavascriptInterface
         fun setVrOrientation(isVr: Boolean) {
             runOnUiThread {
@@ -407,9 +413,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             runOnUiThread {
                 isBrowserStreaming = active
                 mainHandler.removeCallbacks(browserCaptureRunnable)
-                if (active) {
-                    mainHandler.post(browserCaptureRunnable)
-                }
+                if (active) mainHandler.post(browserCaptureRunnable)
             }
         }
 
@@ -427,19 +431,13 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun browserBack() {
-            runOnUiThread { if (browserWebView.canGoBack()) browserWebView.goBack() }
-        }
+        fun browserBack() { runOnUiThread { if (browserWebView.canGoBack()) browserWebView.goBack() } }
 
         @JavascriptInterface
-        fun browserReload() {
-            runOnUiThread { browserWebView.reload() }
-        }
+        fun browserReload() { runOnUiThread { browserWebView.reload() } }
 
         @JavascriptInterface
-        fun browserScroll(dy: Int) {
-            runOnUiThread { browserWebView.scrollBy(0, dy) }
-        }
+        fun browserScroll(dy: Int) { runOnUiThread { browserWebView.scrollBy(0, dy) } }
 
         @JavascriptInterface
         fun browserTap(u: Float, v: Float) {
@@ -451,8 +449,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 val up = MotionEvent.obtain(now, now + 45L, MotionEvent.ACTION_UP, x, y, 0)
                 browserWebView.dispatchTouchEvent(down)
                 browserWebView.dispatchTouchEvent(up)
-                down.recycle()
-                up.recycle()
+                down.recycle(); up.recycle()
             }
         }
 
@@ -483,14 +480,10 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         @JavascriptInterface
-        fun stopHandTracking() {
-            runOnUiThread { handTracker.stop() }
-        }
+        fun stopHandTracking() { runOnUiThread { handTracker.stop() } }
 
         @JavascriptInterface
-        fun setRemapListening(active: Boolean) {
-            isRemapListening = active
-        }
+        fun setRemapListening(active: Boolean) { isRemapListening = active }
 
         @JavascriptInterface
         fun requestInstalledApps() {
@@ -507,9 +500,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         @JavascriptInterface
         fun pickApkFile() {
-            runOnUiThread {
-                apkPickerLauncher.launch(arrayOf("application/vnd.android.package-archive", "*/*"))
-            }
+            runOnUiThread { apkPickerLauncher.launch(arrayOf("application/vnd.android.package-archive", "*/*")) }
         }
 
         @JavascriptInterface
@@ -529,9 +520,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     val hasGyro = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                         dev.sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null
                     arr.put(JSONObject().apply {
-                        put("id", id)
-                        put("name", dev.name)
-                        put("hasGyro", hasGyro)
+                        put("id", id); put("name", dev.name); put("hasGyro", hasGyro)
                     })
                 }
             }
@@ -540,14 +529,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         @JavascriptInterface
         fun saveProfile(key: String, json: String) {
-            getSharedPreferences("spatial_profiles", Context.MODE_PRIVATE)
-                .edit().putString(key, json).apply()
+            getSharedPreferences("spatial_profiles", Context.MODE_PRIVATE).edit().putString(key, json).apply()
         }
 
         @JavascriptInterface
         fun loadProfile(key: String): String {
-            return getSharedPreferences("spatial_profiles", Context.MODE_PRIVATE)
-                .getString(key, "") ?: ""
+            return getSharedPreferences("spatial_profiles", Context.MODE_PRIVATE).getString(key, "") ?: ""
         }
     }
 }

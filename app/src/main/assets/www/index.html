@@ -21,7 +21,6 @@
     background: radial-gradient(circle at 50% -10%, #0d3642 0%, var(--bg) 58%);
     color: var(--text); height: 100vh; overflow: hidden; display: flex; flex-direction: column;
   }
-
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
     padding: 16px 18px 12px; background: rgba(5, 8, 17, 0.72);
@@ -37,19 +36,17 @@
     background: linear-gradient(135deg, var(--accent), var(--accent2));
     color: #04131c; border: none; font-weight: 800;
   }
-
   .main-wrap { flex: 1; overflow-y: auto; padding: 18px 16px 94px; }
   .tab-view { display: none; max-width: 680px; margin: 0 auto; }
   .tab-view.active { display: block; }
-
-  .carousel-stage { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 0; }
-  .ring-wrap { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 16px; width: 100%; }
+  .carousel-stage { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10px 0; }
+  .ring-wrap { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 14px; width: 100%; }
   .nav-arrow {
     width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
     background: var(--card); color: var(--text); font-size: 22px; cursor: pointer;
   }
   .app-orb {
-    width: 148px; height: 148px; border-radius: 34px; background: var(--card2);
+    width: 146px; height: 146px; border-radius: 34px; background: var(--card2);
     border: 2px solid var(--accent); box-shadow: 0 0 42px rgba(45, 212, 191, 0.28);
     display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
   }
@@ -59,26 +56,29 @@
     border: 1px solid var(--accent); color: var(--accent); font-size: 10px;
     font-weight: 800; padding: 2px 7px; border-radius: 7px;
   }
-  .app-title { font-size: 24px; font-weight: 800; margin: 6px 0 4px; }
-  .app-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+  .app-title { font-size: 23px; font-weight: 800; margin: 6px 0 4px; }
+  .app-sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
   .btn-play {
     width: 100%; max-width: 340px; background: #fff; color: #050811; border: none;
-    border-radius: 16px; padding: 15px 24px; font-size: 16px; font-weight: 800; cursor: pointer; margin-bottom: 10px;
+    border-radius: 16px; padding: 14px 24px; font-size: 16px; font-weight: 800; cursor: pointer; margin-bottom: 10px;
   }
   .btn-room {
     width: 100%; max-width: 340px; background: linear-gradient(135deg, var(--accent), var(--accent2));
     color: #03131b; border: none; border-radius: 16px; padding: 14px 24px;
-    font-size: 15px; font-weight: 800; cursor: pointer; margin-bottom: 22px;
+    font-size: 15px; font-weight: 800; cursor: pointer; margin-bottom: 18px;
   }
   .quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 380px; }
   .quick-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-    padding: 14px 8px; text-align: center; cursor: pointer;
+    padding: 13px 8px; text-align: center; cursor: pointer;
   }
   .quick-card .ico { font-size: 22px; margin-bottom: 4px; }
   .quick-card .lbl { font-size: 13px; font-weight: 700; }
   .quick-card .val { font-size: 11px; color: var(--accent); margin-top: 2px; }
-
+  .status-pill {
+    margin-top: 14px; font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--muted);
+  }
   .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
   .search-input {
     width: 100%; background: var(--card); border: 1px solid var(--border);
@@ -91,7 +91,6 @@
   }
   .app-tile img { width: 48px; height: 48px; border-radius: 12px; }
   .app-tile .name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
-
   .row {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     background: var(--card); border: 1px solid var(--border); border-radius: 14px;
@@ -108,7 +107,6 @@
   }
   .remap-btn.listening { background: #f59e0b; color: #050811; border-color: #fbbf24; animation: pulse 0.8s infinite; }
   @keyframes pulse { 50% { opacity: 0.65; } }
-
   .bottom-nav {
     position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
     background: rgba(11, 17, 30, 0.94); border: 1px solid var(--border);
@@ -120,7 +118,6 @@
     padding: 10px 6px; border-radius: 999px; font-weight: 700; font-size: 12px; cursor: pointer;
   }
   .bottom-nav button.active { background: rgba(45, 212, 191, 0.2); color: var(--text); }
-
   #questModal {
     position: fixed; inset: 0; background: rgba(4, 7, 15, 0.86); display: none;
     align-items: center; justify-content: center; z-index: 90; padding: 20px;
@@ -129,7 +126,6 @@
     background: #0f172a; border: 1px solid var(--accent); border-radius: 20px;
     padding: 20px; max-width: 380px; width: 100%;
   }
-
   #envOverlay {
     position: fixed; inset: 0; background: radial-gradient(circle at 50% 30%, #0d2b38 0%, #04070e 75%);
     display: none; flex-direction: column; align-items: center; justify-content: center;
@@ -143,7 +139,6 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .p-track { width: min(340px, 82vw); height: 8px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
   .p-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.2s; }
-
   #vrRoom { position: fixed; inset: 0; background: #000; display: none; z-index: 60; }
   #vrCanvas { width: 100%; height: 100%; display: block; }
 </style>
@@ -151,7 +146,7 @@
 <body>
 
 <div class="topbar">
-  <div class="logo"><div class="logo-dot"></div>SpatialVR</div>
+  <div class="logo"><div class="logo-dot"></div>SpatialVR <span style="font-size:12px;color:var(--accent);">v5</span></div>
   <button class="pill-btn" onclick="pickApk()">+ Добавить APK</button>
 </div>
 
@@ -168,14 +163,14 @@
         <button class="nav-arrow" onclick="stepCarousel(1)">›</button>
       </div>
       <div class="app-title" id="orbTitle">3D-комната SpatialVR</div>
-      <div class="app-sub" id="orbSub">3D-браузер · 360° гироскоп · VRBox</div>
+      <div class="app-sub" id="orbSub">HD 3D-браузер · 3D-контроллеры · VRBox</div>
 
       <button class="btn-play" onclick="launchSelectedCarousel()">▶ Запустить</button>
       <button class="btn-room" onclick="enter3DRoom()">Войти в 3D-комнату</button>
 
       <div class="quick-grid">
         <div class="quick-card" onclick="switchTab('controls')">
-          <div class="ico">✋</div><div class="lbl">Руки</div><div class="val" id="qHands">Гибрид</div>
+          <div class="ico">⚔️</div><div class="lbl">Модель</div><div class="val" id="qModel">Жезл</div>
         </div>
         <div class="quick-card" onclick="switchTab('controls')">
           <div class="ico">🎮</div><div class="lbl">Геймпад</div><div class="val" id="qPad">DualSense</div>
@@ -184,6 +179,8 @@
           <div class="ico">🥽</div><div class="lbl">VRBox</div><div class="val" id="qVisor">Side-by-Side</div>
         </div>
       </div>
+
+      <div class="status-pill" id="monadoBadge">OpenXR Runtime (Monado): проверка...</div>
     </div>
   </section>
 
@@ -201,6 +198,25 @@
     <div class="row">
       <div><strong>Геймпад</strong><div id="padStatus" style="font-size:12px;color:var(--muted);">Поиск Bluetooth...</div></div>
       <button class="pill-btn" onclick="refreshGamepads()">Обновить</button>
+    </div>
+    <div class="row">
+      <div><strong>3D-модель в руке</strong></div>
+      <select id="handStyle" onchange="saveProfile()">
+        <option value="wand">3D-жезл (Órbita)</option>
+        <option value="quest">Контроллер Meta Quest</option>
+        <option value="saber">Лазерный меч</option>
+        <option value="hands">3D-кисти рук (камера)</option>
+        <option value="laser">Только тонкий лазер</option>
+      </select>
+    </div>
+    <div class="row">
+      <div><strong>Цвет меча / луча</strong></div>
+      <select id="saberColor" onchange="saveProfile()">
+        <option value="cyan">Бирюзовый</option>
+        <option value="red">Красный</option>
+        <option value="green">Зелёный</option>
+        <option value="purple">Фиолетовый</option>
+      </select>
     </div>
     <div class="row">
       <div><strong>Контроллер</strong></div>
@@ -260,7 +276,7 @@
   <div class="modal-box">
     <h3 style="margin:0 0 8px;color:var(--accent);" id="qmTitle">OpenXR · Meta Quest APK</h3>
     <p style="font-size:13px;color:var(--muted);line-height:1.45;margin:0 0 16px;">
-      Для запуска нативных игр Meta Quest нужен подключённый C++ OpenXR-рантайм (Monado), который собирается через GitHub Actions.
+      Monado OpenXR Runtime пока не установлен. Соберите его на GitHub (Actions → Build Monado OpenXR Runtime) и установите APK, чтобы Quest-игры запускались в стерео VRBox.
     </p>
     <div style="display:flex;gap:10px;justify-content:flex-end;">
       <button class="pill-btn" onclick="closeQuestModal()">Закрыть</button>
@@ -286,27 +302,42 @@ const DEFAULT_BINDINGS = {
   keyboard: { label: "Клавиатура (Y)",          key: "Y"  },
   recenter: { label: "Центрировать взгляд",     key: "START" }
 };
+const COLOR_MAP = {
+  cyan:   [0.18, 0.88, 0.78, 1.0],
+  red:    [1.00, 0.22, 0.28, 1.0],
+  green:  [0.22, 0.96, 0.42, 1.0],
+  purple: [0.72, 0.34, 1.00, 1.0]
+};
+const HAND_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[0,17],[17,18],[18,19],[19,20]
+];
+
 let bindings = JSON.parse(JSON.stringify(DEFAULT_BINDINGS));
 let listeningAction = null;
 let installedApps = [];
 const iconImages = new Map();
 let carouselIndex = 0;
 let libFilter = 'all';
-let pendingQuestPkg = null;
+let pendingQuestApp = null;
+let monadoInstalled = false;
 
 // Состояние 3D-комнаты
 let vrActive = false;
 let currentScenario = 'aurora';
-let activeMainTab = 'library';
+let activeMainTab = 'library'; // 'library' | 'scenarios' | 'style'
 let showBrowserPanel = true;
 let showKeyboard = false;
+let show3DAlert = false;
 let kbLang = 'ru';
-let kbTarget = 'url'; // 'url' | 'page'
+let kbTarget = 'url';
 let browserUrlText = 'https://www.google.com';
 let libPage = 0;
 let batteryPct = 100;
 
-// Живой кадр нативного 3D-браузера
 const browserFrameImg = new Image();
 let browserFrameReady = false;
 browserFrameImg.onload = () => {
@@ -323,6 +354,7 @@ let recenterYaw = 0;
 let needInitialRecenter = true;
 let wandYaw = 0, wandPitch = 0;
 let trackedHands = [];
+let lastHandsCount = -1;
 let hoveredTarget = null;
 let lastClickMs = 0;
 
@@ -335,7 +367,7 @@ function switchTab(id) {
   if (id === 'controls') refreshGamepads();
 }
 function getCarouselItems() {
-  return [{ pkg: '__ROOM__', name: '3D-комната SpatialVR', isVr: true, runtime: '3D-браузер · 360° гироскоп', icon: '' }]
+  return [{ pkg: '__ROOM__', name: '3D-комната SpatialVR', isVr: true, runtime: 'HD 3D-браузер · 3D-модели в руке', icon: '' }]
     .concat(installedApps);
 }
 function renderCarousel() {
@@ -354,10 +386,15 @@ function stepCarousel(d) { carouselIndex += d; renderCarousel(); }
 
 function openAppSmart(app) {
   if (app.pkg === '__ROOM__') { enter3DRoom(); return; }
-  if (app.isVr) {
-    pendingQuestPkg = app.pkg;
-    document.getElementById('qmTitle').textContent = app.name + ' (Meta Quest APK)';
-    document.getElementById('questModal').style.display = 'flex';
+  if (app.isVr && !monadoInstalled) {
+    pendingQuestApp = app;
+    if (vrActive) {
+      show3DAlert = true;
+      PANELS.alert.dirty = true;
+    } else {
+      document.getElementById('qmTitle').textContent = app.name + ' (Meta Quest APK)';
+      document.getElementById('questModal').style.display = 'flex';
+    }
     return;
   }
   if (window.NativeBridge) window.NativeBridge.launchPackage(app.pkg);
@@ -365,7 +402,7 @@ function openAppSmart(app) {
 function closeQuestModal() { document.getElementById('questModal').style.display = 'none'; }
 document.getElementById('qmForceBtn').onclick = () => {
   closeQuestModal();
-  if (pendingQuestPkg && window.NativeBridge) window.NativeBridge.launchPackage(pendingQuestPkg);
+  if (pendingQuestApp && window.NativeBridge) window.NativeBridge.launchPackage(pendingQuestApp.pkg);
 };
 function launchSelectedCarousel() { openAppSmart(getCarouselItems()[carouselIndex]); }
 
@@ -428,7 +465,8 @@ window.onNativeGamepadButton = function(code, name, pressed) {
   else if (name === bindings.recenter.key) recenterView();
   else if (name === bindings.keyboard.key) { showKeyboard = !showKeyboard; markAllDirty(); }
   else if (name === bindings.back.key) {
-    if (showKeyboard) { showKeyboard = false; markAllDirty(); }
+    if (show3DAlert) { show3DAlert = false; }
+    else if (showKeyboard) { showKeyboard = false; markAllDirty(); }
     else exit3DRoom();
   }
 };
@@ -436,9 +474,8 @@ window.onNativeAxes = function(lx, ly, rx, ry) {
   if (!vrActive) return;
   if (Math.abs(rx) > 0.14) wandYaw = Math.max(-0.85, Math.min(0.85, wandYaw - rx * 0.032));
   if (Math.abs(ry) > 0.14) wandPitch = Math.max(-0.65, Math.min(0.65, wandPitch - ry * 0.032));
-  // Левый стик вверх/вниз прокручивает 3D-браузер
   if (showBrowserPanel && Math.abs(ly) > 0.25 && window.NativeBridge) {
-    window.NativeBridge.browserScroll(Math.round(ly * 32));
+    window.NativeBridge.browserScroll(Math.round(ly * 36));
   }
 };
 
@@ -457,7 +494,11 @@ function refreshGamepads() {
 }
 
 function saveProfile() {
+  const hs = document.getElementById('handStyle').value;
+  const labels = { wand:'Жезл', quest:'Quest', saber:'Меч', hands:'3D-руки', laser:'Лазер' };
   const p = {
+    handStyle: hs,
+    saberColor: document.getElementById('saberColor').value,
     controllerType: document.getElementById('controllerType').value,
     trackingMode: document.getElementById('trackingMode').value,
     sbsMode: document.getElementById('sbsMode').value,
@@ -465,20 +506,22 @@ function saveProfile() {
     scenario: currentScenario,
     bindings
   };
-  document.getElementById('qHands').textContent = p.trackingMode === 'hybrid' ? 'Гибрид' : '3DoF';
+  document.getElementById('qModel').textContent = labels[hs] || 'Жезл';
   document.getElementById('qPad').textContent = p.controllerType === 'dualsense' ? 'DualSense' : p.controllerType === 'joycon' ? 'Joy-Con' : p.controllerType === 'hands' ? 'Руки' : 'Gamepad';
   document.getElementById('qVisor').textContent = p.sbsMode === 'sbs' ? 'Side-by-Side' : 'Моно';
   const s = JSON.stringify(p);
-  localStorage.setItem('spatial_v4_profile', s);
-  if (window.NativeBridge) window.NativeBridge.saveProfile('v4', s);
+  localStorage.setItem('spatial_v5_profile', s);
+  if (window.NativeBridge) window.NativeBridge.saveProfile('v5', s);
 }
 
 function loadProfile() {
-  let raw = localStorage.getItem('spatial_v4_profile') || '';
-  if (!raw && window.NativeBridge) raw = window.NativeBridge.loadProfile('v4');
+  let raw = localStorage.getItem('spatial_v5_profile') || '';
+  if (!raw && window.NativeBridge) raw = window.NativeBridge.loadProfile('v5');
   if (!raw) return;
   try {
     const p = JSON.parse(raw);
+    if (p.handStyle) document.getElementById('handStyle').value = p.handStyle;
+    if (p.saberColor) document.getElementById('saberColor').value = p.saberColor;
     if (p.controllerType) document.getElementById('controllerType').value = p.controllerType;
     if (p.trackingMode) document.getElementById('trackingMode').value = p.trackingMode;
     if (p.sbsMode) document.getElementById('sbsMode').value = p.sbsMode;
@@ -504,17 +547,16 @@ window.onInstalledApps = function(list) {
       iconImages.set(a.pkg, im);
     }
   });
-  renderCarousel();
-  renderLibrary();
-  markAllDirty();
+  renderCarousel(); renderLibrary(); markAllDirty();
 };
 
-// ==================== ВХОД / ВЫХОД В 3D ====================
+// ==================== ВХОД / ВЫХОД ====================
 function enter3DRoom() {
   if (window.NativeBridge) window.NativeBridge.setVrOrientation(true);
   document.getElementById('envOverlay').style.display = 'flex';
   if (window.NativeBridge) {
     batteryPct = window.NativeBridge.getBatteryLevel();
+    monadoInstalled = window.NativeBridge.isMonadoInstalled();
     window.NativeBridge.startEnvironmentSetup();
   } else {
     let pct = 0;
@@ -543,6 +585,7 @@ window.onEnvReady = function() {
 };
 function exit3DRoom() {
   vrActive = false;
+  show3DAlert = false;
   document.getElementById('vrRoom').style.display = 'none';
   if (window.NativeBridge) {
     window.NativeBridge.set3DBrowserStreaming(false);
@@ -555,8 +598,7 @@ function exit3DRoom() {
 function recenterView() {
   const fx = -headMat[2], fz = -headMat[8];
   recenterYaw = Math.atan2(fx, -fz);
-  wandYaw = 0;
-  wandPitch = 0;
+  wandYaw = 0; wandPitch = 0;
 }
 window.onNativeHeadMatrix = function(m, gX, gY, gZ) {
   headMat = m;
@@ -566,6 +608,10 @@ window.onNativeHeadMatrix = function(m, gX, gY, gZ) {
 };
 window.onNativeHands = function(hands) {
   trackedHands = Array.isArray(hands) ? hands : [];
+  if (trackedHands.length !== lastHandsCount) {
+    lastHandsCount = trackedHands.length;
+    PANELS.dock.dirty = true;
+  }
   if (trackedHands.length > 0 && document.getElementById('trackingMode').value === 'hybrid') {
     wandYaw = (0.5 - trackedHands[0].x) * 1.4;
     wandPitch = (0.5 - trackedHands[0].y) * 1.1;
@@ -573,26 +619,30 @@ window.onNativeHands = function(hands) {
   }
 };
 
-// ==================== WEBGL 3D ДВИЖОК ====================
-let gl = null, bgProg = null, panelProg = null, lineProg = null;
-let quadBuf = null, bgBuf = null, lineBuf = null;
+// ==================== WEBGL 3D ДВИЖОК + 3D-МОДЕЛИ ====================
+let gl = null, bgProg = null, panelProg = null, solidProg = null;
+let quadBuf = null, bgBuf = null, dynBuf = null;
 
 const PANELS = {
   main: {
-    pos: [0.68, 0.18, -2.18], rotY: -0.26, rotX: 0.0, w: 1.56, h: 1.06,
+    pos: [0.72, 0.18, -2.18], rotY: -0.26, rotX: 0.0, w: 1.56, h: 1.06,
     cw: 820, ch: 560, canvas: null, ctx: null, tex: null, dirty: true, hits: []
   },
   browser: {
-    pos: [-0.88, 0.18, -2.02], rotY: 0.30, rotX: 0.0, w: 1.64, h: 1.12,
-    cw: 840, ch: 610, canvas: null, ctx: null, tex: null, dirty: true, hits: []
+    pos: [-0.90, 0.18, -2.00], rotY: 0.28, rotX: 0.0, w: 1.76, h: 1.14,
+    cw: 1024, ch: 660, canvas: null, ctx: null, tex: null, dirty: true, hits: []
   },
   dock: {
-    pos: [0.0, -0.58, -1.68], rotY: 0.0, rotX: -0.22, w: 1.58, h: 0.22,
-    cw: 920, ch: 130, canvas: null, ctx: null, tex: null, dirty: true, hits: []
+    pos: [0.0, -0.58, -1.68], rotY: 0.0, rotX: -0.22, w: 1.66, h: 0.22,
+    cw: 980, ch: 130, canvas: null, ctx: null, tex: null, dirty: true, hits: []
   },
   keyboard: {
-    pos: [-0.25, -0.28, -1.46], rotY: 0.12, rotX: -0.32, w: 1.24, h: 0.44,
+    pos: [-0.24, -0.28, -1.46], rotY: 0.10, rotX: -0.32, w: 1.24, h: 0.44,
     cw: 760, ch: 270, canvas: null, ctx: null, tex: null, dirty: true, hits: []
+  },
+  alert: {
+    pos: [0.0, 0.12, -1.42], rotY: 0.0, rotX: 0.0, w: 1.16, h: 0.54,
+    cw: 680, ch: 320, canvas: null, ctx: null, tex: null, dirty: true, hits: []
   }
 };
 
@@ -672,9 +722,9 @@ function initWebGL() {
      void main() { vec4 c = texture2D(uTex, vUv); if (c.a < 0.02) discard; gl_FragColor = c; }`
   );
 
-  lineProg = createProgram(
-    `attribute vec3 aPos; uniform mat4 uVp;
-     void main() { gl_Position = uVp * vec4(aPos, 1.0); gl_PointSize = 10.0; }`,
+  solidProg = createProgram(
+    `attribute vec3 aPos; uniform mat4 uVp; uniform float uPointSize;
+     void main() { gl_Position = uVp * vec4(aPos, 1.0); gl_PointSize = uPointSize; }`,
     `precision mediump float; uniform vec4 uColor;
      void main() { gl_FragColor = uColor; }`
   );
@@ -692,7 +742,7 @@ function initWebGL() {
      0.5, -0.5, 0,  1, 1
   ]), gl.STATIC_DRAW);
 
-  lineBuf = gl.createBuffer();
+  dynBuf = gl.createBuffer();
 
   Object.values(PANELS).forEach(p => {
     p.canvas = document.createElement('canvas');
@@ -766,18 +816,137 @@ function raycastPanel(p, ro, rd) {
   return { t, u, v, hit: [ro[0]+rd[0]*t, ro[1]+rd[1]*t, ro[2]+rd[2]*t] };
 }
 
+// Генератор 3D-цилиндра между точками A и B (для 3D-жезла, контроллера Quest и лазерного меча!)
+function buildCylinderTris(a, b, rA, rB, segs) {
+  const dx = b[0]-a[0], dy = b[1]-a[1], dz = b[2]-a[2];
+  const len = Math.hypot(dx, dy, dz) || 1;
+  const ax = dx/len, ay = dy/len, az = dz/len;
+  let ux = 0, uy = 1, uz = 0;
+  if (Math.abs(ay) > 0.9) { ux = 1; uy = 0; }
+  // right = normalize(cross(u, axis))
+  let rx = uy*az - uz*ay, ry = uz*ax - ux*az, rz = ux*ay - uy*ax;
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx /= rl; ry /= rl; rz /= rl;
+  // up = cross(axis, right)
+  const vx = ay*rz - az*ry, vy = az*rx - ax*rz, vz = ax*ry - ay*rx;
+
+  const verts = [];
+  for (let i = 0; i < segs; i++) {
+    const t0 = (i / segs) * Math.PI * 2;
+    const t1 = ((i + 1) / segs) * Math.PI * 2;
+    const c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+    const p00 = [a[0] + (rx*c0 + vx*s0)*rA, a[1] + (ry*c0 + vy*s0)*rA, a[2] + (rz*c0 + vz*s0)*rA];
+    const p01 = [a[0] + (rx*c1 + vx*s1)*rA, a[1] + (ry*c1 + vy*s1)*rA, a[2] + (rz*c1 + vz*s1)*rA];
+    const p10 = [b[0] + (rx*c0 + vx*s0)*rB, b[1] + (ry*c0 + vy*s0)*rB, b[2] + (rz*c0 + vz*s0)*rB];
+    const p11 = [b[0] + (rx*c1 + vx*s1)*rB, b[1] + (ry*c1 + vy*s1)*rB, b[2] + (rz*c1 + vz*s1)*rB];
+    verts.push(...p00, ...p10, ...p01, ...p01, ...p10, ...p11);
+  }
+  return new Float32Array(verts);
+}
+
+// Генератор 3D-кольца (трекинг-кольцо Meta Quest / неоновое кольцо Órbita)
+function buildRingLoop(center, axis, radius, segs) {
+  let ux = 0, uy = 1, uz = 0;
+  if (Math.abs(axis[1]) > 0.9) { ux = 1; uy = 0; }
+  let rx = uy*axis[2] - uz*axis[1], ry = uz*axis[0] - ux*axis[2], rz = ux*axis[1] - uy*axis[0];
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx /= rl; ry /= rl; rz /= rl;
+  const vx = axis[1]*rz - axis[2]*ry, vy = axis[2]*rx - axis[0]*rz, vz = axis[0]*ry - axis[1]*rx;
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = (i / segs) * Math.PI * 2;
+    const c = Math.cos(t), s = Math.sin(t);
+    pts.push(center[0] + (rx*c + vx*s)*radius, center[1] + (ry*c + vy*s)*radius, center[2] + (rz*c + vz*s)*radius);
+  }
+  return new Float32Array(pts);
+}
+
+function drawSolid(vp, mode, floatArr, rgba, pointSize = 8.0) {
+  gl.useProgram(solidProg);
+  gl.uniformMatrix4fv(gl.getUniformLocation(solidProg, 'uVp'), false, vp);
+  gl.uniform4f(gl.getUniformLocation(solidProg, 'uColor'), rgba[0], rgba[1], rgba[2], rgba[3]);
+  gl.uniform1f(gl.getUniformLocation(solidProg, 'uPointSize'), pointSize);
+  gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, floatArr, gl.DYNAMIC_DRAW);
+  const aPos = gl.getAttribLocation(solidProg, 'aPos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(mode, 0, floatArr.length / 3);
+}
+
+function draw3DHandAndTool(vp, cam3, ro, rd, rayEnd) {
+  const style = document.getElementById('handStyle').value;
+  const col = COLOR_MAP[document.getElementById('saberColor').value] || COLOR_MAP.cyan;
+
+  // 1) Режим 3D-кистей рук (21 сустав с камеры)
+  if (style === 'hands' && trackedHands.length > 0) {
+    trackedHands.forEach(hand => {
+      if (!hand.pts || hand.pts.length < 63) return;
+      const wPts = [];
+      for (let i = 0; i < 21; i++) {
+        // Переводим (x,y,z) камеры в 3D-пространство перед глазами
+        const lx = (hand.pts[i*3] - 0.5) * 0.95;
+        const ly = (0.5 - hand.pts[i*3 + 1]) * 0.72 - 0.08;
+        const lz = -0.58 - hand.pts[i*3 + 2] * 0.45;
+        wPts.push([
+          cam3[0]*lx + cam3[1]*ly + cam3[2]*lz,
+          cam3[3]*lx + cam3[4]*ly + cam3[5]*lz,
+          cam3[6]*lx + cam3[7]*ly + cam3[8]*lz
+        ]);
+      }
+      const boneVerts = [];
+      HAND_CONNECTIONS.forEach(([a, b]) => {
+        boneVerts.push(...wPts[a], ...wPts[b]);
+      });
+      drawSolid(vp, gl.LINES, new Float32Array(boneVerts), col, 4.0);
+      const jointVerts = [];
+      wPts.forEach(p => jointVerts.push(...p));
+      drawSolid(vp, gl.POINTS, new Float32Array(jointVerts), [0.95, 1.0, 1.0, 0.95], 9.0);
+    });
+  }
+
+  // Координаты рукояти в пространстве
+  const handleBack = [ro[0] - rd[0]*0.16, ro[1] - rd[1]*0.16, ro[2] - rd[2]*0.16];
+  const handleTip  = [ro[0] + rd[0]*0.06, ro[1] + rd[1]*0.06, ro[2] + rd[2]*0.06];
+
+  if (style === 'wand') {
+    // 3D-жезл Órbita: тёмная рукоять + светящееся неоновое кольцо
+    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleBack, handleTip, 0.018, 0.022, 12), [0.12, 0.16, 0.24, 1.0]);
+    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(handleTip, rd, 0.032, 20), col);
+  } else if (style === 'quest') {
+    // 3D-контроллер Meta Quest Touch: рукоять + верхнее трекинг-кольцо
+    const gripDown = [ro[0] - cam3[1]*0.13 - rd[0]*0.04, ro[1] - cam3[4]*0.13 - rd[1]*0.04, ro[2] - cam3[7]*0.13 - rd[2]*0.04];
+    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(gripDown, handleTip, 0.017, 0.024, 12), [0.16, 0.19, 0.25, 1.0]);
+    const ringCenter = [handleTip[0] + cam3[1]*0.035, handleTip[1] + cam3[4]*0.035, handleTip[2] + cam3[7]*0.035];
+    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(ringCenter, rd, 0.056, 24), [0.85, 0.90, 0.96, 0.95]);
+    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(ringCenter, rd, 0.052, 24), col);
+  } else if (style === 'saber') {
+    // Лазерный меч: металлическая рукоять + толстый светящийся клинок
+    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleBack, handleTip, 0.019, 0.021, 12), [0.22, 0.26, 0.34, 1.0]);
+    const bladeTip = [ro[0] + rd[0]*0.95, ro[1] + rd[1]*0.95, ro[2] + rd[2]*0.95];
+    // Внешняя аура клинка
+    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleTip, bladeTip, 0.022, 0.010, 12), [col[0], col[1], col[2], 0.45]);
+    // Яркое белое ядро клинка
+    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleTip, bladeTip, 0.009, 0.004, 10), [1.0, 1.0, 1.0, 0.96]);
+  }
+
+  // Тонкий луч прицела (во всех режимах) + точка попадания
+  drawSolid(vp, gl.LINES, new Float32Array([...handleTip, ...rayEnd]), [0.90, 0.97, 1.0, 0.85]);
+  drawSolid(vp, gl.POINTS, new Float32Array(rayEnd), hoveredTarget ? col : [1,1,1,1], hoveredTarget ? 12.0 : 8.0);
+}
+
+// ==================== ТЕКСТУРЫ 3D-ПАНЕЛЕЙ ====================
 function rrect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
   ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
 }
-
 function drawPanelButton(p, id, x, y, w, h, label, active, action, iconImg) {
   p.hits.push({ id, x: x/p.cw, y: y/p.ch, w: w/p.cw, h: h/p.ch, action });
   const isHov = hoveredTarget && hoveredTarget.panel === p && hoveredTarget.id === id;
   const ctx = p.ctx;
   rrect(ctx, x, y, w, h, 12);
-  ctx.fillStyle = active ? 'rgba(45,212,191,0.30)' : isHov ? 'rgba(56,189,248,0.28)' : 'rgba(255,255,255,0.08)';
+  ctx.fillStyle = active ? 'rgba(45,212,191,0.32)' : isHov ? 'rgba(56,189,248,0.28)' : 'rgba(255,255,255,0.08)';
   ctx.fill();
   ctx.strokeStyle = isHov || active ? '#2dd4bf' : 'rgba(148,163,184,0.26)';
   ctx.lineWidth = isHov ? 3 : 1.5; ctx.stroke();
@@ -805,7 +974,8 @@ function paintMainPanel() {
 
   ctx.fillStyle = '#2dd4bf'; ctx.font = '800 25px sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(activeMainTab === 'library' ? 'Все приложения' : 'Сценарии комнаты', 26, 40);
+  const ttl = activeMainTab === 'library' ? 'Все приложения' : activeMainTab === 'scenarios' ? 'Сценарии комнаты' : '3D-модель в руке';
+  ctx.fillText(ttl, 26, 40);
 
   if (activeMainTab === 'library') {
     const cols = 4, rows = 3, per = 12;
@@ -820,7 +990,7 @@ function paintMainPanel() {
       drawPanelButton(p, 'pg_prev', p.cw - 134, 16, 48, 40, '‹', false, () => { libPage = Math.max(0, libPage-1); markAllDirty(); });
       drawPanelButton(p, 'pg_next', p.cw - 76,  16, 48, 40, '›', false, () => { if ((libPage+1)*per < installedApps.length) libPage++; markAllDirty(); });
     }
-  } else {
+  } else if (activeMainTab === 'scenarios') {
     const sc = [
       { id:'aurora', name:'Северное сияние' },
       { id:'sunset', name:'Закат' },
@@ -833,41 +1003,52 @@ function paintMainPanel() {
         currentScenario = s.id; saveProfile(); markAllDirty();
       });
     });
+  } else {
+    const cur = document.getElementById('handStyle').value;
+    const styles = [
+      { id:'wand',  name:'3D-жезл (Órbita)' },
+      { id:'quest', name:'Контроллер Quest' },
+      { id:'saber', name:'Лазерный меч' },
+      { id:'hands', name:'3D-кисти рук (камера)' },
+      { id:'laser', name:'Только тонкий лазер' }
+    ];
+    styles.forEach((st, i) => {
+      drawPanelButton(p, 'hs_' + st.id, 26, 76 + i*86, p.cw - 52, 74, st.name, cur === st.id, () => {
+        document.getElementById('handStyle').value = st.id;
+        saveProfile(); markAllDirty();
+      });
+    });
   }
   uploadTex(p);
 }
 
-// === НАСТОЯЩИЙ 3D-БРАУЗЕР ПРЯМО НА WEBGL-ПАНЕЛИ ===
 function paintBrowserPanel() {
   const p = PANELS.browser, ctx = p.ctx;
   p.hits = [];
   ctx.clearRect(0, 0, p.cw, p.ch);
-  rrect(ctx, 4, 4, p.cw-8, p.ch-8, 26);
+  rrect(ctx, 4, 4, p.cw-8, p.ch-8, 24);
   ctx.fillStyle = 'rgba(10, 16, 28, 0.94)'; ctx.fill();
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)'; ctx.lineWidth = 3; ctx.stroke();
 
-  // Верхняя адресная панель 3D-браузера
-  drawPanelButton(p, 'b_back', 16, 16, 48, 46, '‹', false, () => { window.NativeBridge && window.NativeBridge.browserBack(); });
-  drawPanelButton(p, 'b_rel',  70, 16, 48, 46, '↻', false, () => { window.NativeBridge && window.NativeBridge.browserReload(); });
-  drawPanelButton(p, 'b_url',  124, 16, 390, 46, browserUrlText.slice(0, 34), showKeyboard && kbTarget === 'url', () => {
+  drawPanelButton(p, 'b_back', 16, 14, 52, 46, '‹', false, () => { window.NativeBridge && window.NativeBridge.browserBack(); });
+  drawPanelButton(p, 'b_rel',  74, 14, 52, 46, '↻', false, () => { window.NativeBridge && window.NativeBridge.browserReload(); });
+  drawPanelButton(p, 'b_url',  132, 14, 480, 46, browserUrlText.slice(0, 42), showKeyboard && kbTarget === 'url', () => {
     kbTarget = 'url'; showKeyboard = true; markAllDirty();
   });
-  drawPanelButton(p, 'b_yt',   520, 16, 92, 46, 'YouTube', false, () => {
-    browserUrlText = 'https://m.youtube.com';
+  drawPanelButton(p, 'b_yt',   620, 14, 108, 46, 'YouTube', false, () => {
+    browserUrlText = 'https://www.youtube.com';
     window.NativeBridge && window.NativeBridge.browserNavigate(browserUrlText);
   });
-  drawPanelButton(p, 'b_up',   620, 16, 48, 46, '▲', false, () => { window.NativeBridge && window.NativeBridge.browserScroll(-240); });
-  drawPanelButton(p, 'b_dn',   674, 16, 48, 46, '▼', false, () => { window.NativeBridge && window.NativeBridge.browserScroll(240); });
-  drawPanelButton(p, 'b_gg',   730, 16, 94, 46, 'Google', false, () => {
+  drawPanelButton(p, 'b_up',   736, 14, 52, 46, '▲', false, () => { window.NativeBridge && window.NativeBridge.browserScroll(-300); });
+  drawPanelButton(p, 'b_dn',   794, 14, 52, 46, '▼', false, () => { window.NativeBridge && window.NativeBridge.browserScroll(300); });
+  drawPanelButton(p, 'b_gg',   854, 14, 152, 46, 'Google', false, () => {
     browserUrlText = 'https://www.google.com';
     window.NativeBridge && window.NativeBridge.browserNavigate(browserUrlText);
   });
 
-  // Область живого рендера веб-страницы (800x520)
-  const vx = 20, vy = 74, vw = 800, vh = 520;
+  const vx = 16, vy = 70, vw = p.cw - 32, vh = p.ch - 86;
   p.hits.push({
-    id: 'b_viewport',
-    x: vx/p.cw, y: vy/p.ch, w: vw/p.cw, h: vh/p.ch,
+    id: 'b_viewport', x: vx/p.cw, y: vy/p.ch, w: vw/p.cw, h: vh/p.ch,
     action: (hitU, hitV) => {
       const localU = (hitU - vx/p.cw) / (vw/p.cw);
       const localV = (hitV - vy/p.ch) / (vh/p.ch);
@@ -877,19 +1058,17 @@ function paintBrowserPanel() {
   });
 
   ctx.save();
-  rrect(ctx, vx, vy, vw, vh, 14);
+  rrect(ctx, vx, vy, vw, vh, 12);
   ctx.clip();
   if (browserFrameReady) {
     ctx.drawImage(browserFrameImg, vx, vy, vw, vh);
   } else {
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(vx, vy, vw, vh);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(vx, vy, vw, vh);
     ctx.fillStyle = '#94a3b8'; ctx.font = '600 24px sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('Загрузка 3D-браузера...', vx + vw/2, vy + vh/2);
+    ctx.fillText('Загрузка HD 3D-браузера...', vx + vw/2, vy + vh/2);
   }
   ctx.restore();
-
   uploadTex(p);
 }
 
@@ -902,11 +1081,11 @@ function paintDockPanel() {
   ctx.strokeStyle = 'rgba(45, 212, 191, 0.55)'; ctx.lineWidth = 3; ctx.stroke();
 
   const hhmm = new Date().toTimeString().slice(0, 5);
-  ctx.fillStyle = '#f8fafc'; ctx.font = '800 28px sans-serif';
+  ctx.fillStyle = '#f8fafc'; ctx.font = '800 26px sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(hhmm, 28, 48);
-  ctx.fillStyle = '#2dd4bf'; ctx.font = '700 20px sans-serif';
-  ctx.fillText(batteryPct + '%', 28, 86);
+  ctx.fillText(hhmm, 24, 46);
+  ctx.fillStyle = '#2dd4bf'; ctx.font = '700 18px sans-serif';
+  ctx.fillText(`${batteryPct}% · ✋${trackedHands.length}`, 24, 86);
 
   const btns = [
     { id:'d_lib', lbl:'Прилож.', act:() => { activeMainTab='library'; markAllDirty(); }, on: activeMainTab==='library' },
@@ -915,13 +1094,39 @@ function paintDockPanel() {
         if (window.NativeBridge) window.NativeBridge.set3DBrowserStreaming(showBrowserPanel);
         markAllDirty();
       }, on: showBrowserPanel },
+    { id:'d_sty', lbl:'Модель',  act:() => { activeMainTab='style'; markAllDirty(); }, on: activeMainTab==='style' },
     { id:'d_scn', lbl:'Сцены',   act:() => { activeMainTab='scenarios'; markAllDirty(); }, on: activeMainTab==='scenarios' },
     { id:'d_kbd', lbl:'Клава',   act:() => { showKeyboard=!showKeyboard; markAllDirty(); }, on: showKeyboard },
     { id:'d_ctr', lbl:'Центр',   act:() => { recenterView(); }, on: false },
     { id:'d_ext', lbl:'Выход',   act:() => { exit3DRoom(); }, on: false }
   ];
-  const sx = 148, bw = (p.cw - sx - 24) / btns.length;
-  btns.forEach((b, i) => drawPanelButton(p, b.id, sx + i*bw + 4, 22, bw - 8, p.ch - 44, b.lbl, b.on, b.act));
+  const sx = 166, bw = (p.cw - sx - 20) / btns.length;
+  btns.forEach((b, i) => drawPanelButton(p, b.id, sx + i*bw + 3, 22, bw - 6, p.ch - 44, b.lbl, b.on, b.act));
+  uploadTex(p);
+}
+
+function paintAlertPanel() {
+  const p = PANELS.alert, ctx = p.ctx;
+  p.hits = [];
+  ctx.clearRect(0, 0, p.cw, p.ch);
+  rrect(ctx, 4, 4, p.cw-8, p.ch-8, 26);
+  ctx.fillStyle = 'rgba(12, 18, 34, 0.96)'; ctx.fill();
+  ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 4; ctx.stroke();
+
+  ctx.fillStyle = '#2dd4bf'; ctx.font = '800 28px sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText((pendingQuestApp?.name || 'Quest APK') + ' (OpenXR)', 28, 48);
+
+  ctx.fillStyle = '#cbd5e1'; ctx.font = '500 21px sans-serif';
+  ctx.fillText('Monado OpenXR Runtime не установлен.', 28, 108);
+  ctx.fillText('Запустите Actions → Build Monado на GitHub', 28, 142);
+  ctx.fillText('и установите APK для запуска в стерео VRBox.', 28, 176);
+
+  drawPanelButton(p, 'al_close', 28, 226, 280, 68, 'Закрыть', false, () => { show3DAlert = false; });
+  drawPanelButton(p, 'al_force', 330, 226, 320, 68, 'Всё равно открыть', true, () => {
+    show3DAlert = false;
+    if (pendingQuestApp && window.NativeBridge) window.NativeBridge.launchPackage(pendingQuestApp.pkg);
+  });
   uploadTex(p);
 }
 
@@ -981,11 +1186,8 @@ function triggerClick() {
   const now = Date.now();
   if (now - lastClickMs < 220) return;
   lastClickMs = now;
-  if (hoveredTarget && hoveredTarget.action) {
-    hoveredTarget.action(hoveredTarget.u, hoveredTarget.v);
-  }
+  if (hoveredTarget && hoveredTarget.action) hoveredTarget.action(hoveredTarget.u, hoveredTarget.v);
 }
-
 document.getElementById('vrCanvas').addEventListener('pointerdown', () => { triggerClick(); });
 
 let lastMinute = -1;
@@ -1000,7 +1202,7 @@ function renderLoop(ts) {
   if (minNow !== lastMinute) { lastMinute = minNow; PANELS.dock.dirty = true; }
 
   const cam3 = getCamToWorld3x3();
-  const localOrig = [0.26, -0.34, -0.32];
+  const localOrig = [0.28, -0.34, -0.36];
   const ro = [
     cam3[0]*localOrig[0] + cam3[1]*localOrig[1] + cam3[2]*localOrig[2],
     cam3[3]*localOrig[0] + cam3[4]*localOrig[1] + cam3[5]*localOrig[2],
@@ -1018,6 +1220,7 @@ function renderLoop(ts) {
   const visiblePanels = [PANELS.main, PANELS.dock];
   if (showBrowserPanel) visiblePanels.push(PANELS.browser);
   if (showKeyboard) visiblePanels.push(PANELS.keyboard);
+  if (show3DAlert) visiblePanels.push(PANELS.alert);
 
   let bestHit = null, bestPanel = null;
   for (const p of visiblePanels) {
@@ -1045,6 +1248,7 @@ function renderLoop(ts) {
   if (showBrowserPanel && PANELS.browser.dirty) paintBrowserPanel();
   if (PANELS.dock.dirty) paintDockPanel();
   if (showKeyboard && PANELS.keyboard.dirty) paintKeyboardPanel();
+  if (show3DAlert && PANELS.alert.dirty) paintAlertPanel();
 
   const rayEnd = bestHit ? bestHit.hit : [ro[0] + rd[0]*3.2, ro[1] + rd[1]*3.2, ro[2] + rd[2]*3.2];
   const isSbs = document.getElementById('sbsMode').value === 'sbs';
@@ -1093,20 +1297,8 @@ function renderLoop(ts) {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
-    gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(lineProg);
-    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, 'uVp'), false, vp);
-    gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([ro[0], ro[1], ro[2], rayEnd[0], rayEnd[1], rayEnd[2]]), gl.DYNAMIC_DRAW);
-    const aLP = gl.getAttribLocation(lineProg, 'aPos');
-    gl.enableVertexAttribArray(aLP);
-    gl.vertexAttribPointer(aLP, 3, gl.FLOAT, false, 0, 0);
-    gl.uniform4f(gl.getUniformLocation(lineProg, 'uColor'), 0.88, 0.96, 1.0, 0.9);
-    gl.drawArrays(gl.LINES, 0, 2);
-
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rayEnd), gl.DYNAMIC_DRAW);
-    gl.uniform4f(gl.getUniformLocation(lineProg, 'uColor'), hoveredTarget ? 0.18 : 1.0, hoveredTarget ? 0.85 : 1.0, hoveredTarget ? 0.75 : 1.0, 1.0);
-    gl.drawArrays(gl.POINTS, 0, 1);
+    // 3D-модель в руке (жезл / контроллер Quest / лазерный меч / 3D-кисти рук) + луч
+    draw3DHandAndTool(vp, cam3, ro, rd, rayEnd);
   };
 
   if (isSbs) {
@@ -1120,15 +1312,21 @@ function renderLoop(ts) {
 }
 
 loadProfile();
+saveProfile();
 renderBindings();
 refreshGamepads();
 renderCarousel();
 if (window.NativeBridge) {
+  monadoInstalled = window.NativeBridge.isMonadoInstalled();
+  document.getElementById('monadoBadge').textContent = monadoInstalled
+    ? 'OpenXR Runtime (Monado): установлен ✓'
+    : 'OpenXR Runtime (Monado): не установлен (Actions → Build Monado)';
   window.NativeBridge.requestInstalledApps();
 } else {
+  document.getElementById('monadoBadge').textContent = 'Режим предпросмотра (ПК)';
   window.onInstalledApps([
     { pkg: 'com.demo.grannyvr', name: 'Granny VR', isVr: true, runtime: 'OpenXR · Meta Quest', icon: '' },
-    { pkg: 'com.google.android.youtube', name: 'YouTube', isVr: false, runtime: 'Android 2D', icon: '' }
+    { pkg: 'com.demo.opensaber', name: 'Open Saber Plus', isVr: true, runtime: 'OpenXR · Meta Quest', icon: '' }
   ]);
 }
 </script>

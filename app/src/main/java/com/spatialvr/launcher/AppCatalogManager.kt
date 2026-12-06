@@ -15,6 +15,22 @@ class AppCatalogManager(private val context: Context) {
 
     private var cachedJson: String? = null
 
+    fun isMonadoInstalled(): Boolean {
+        val pm = context.packageManager
+        val candidates = listOf(
+            "org.freedesktop.monado.openxr_runtime",
+            "org.freedesktop.monado.openxr_runtime.out_of_process",
+            "org.freedesktop.monado.openxr_runtime.in_process"
+        )
+        for (pkg in candidates) {
+            try {
+                pm.getPackageInfo(pkg, 0)
+                return true
+            } catch (_: Exception) {}
+        }
+        return false
+    }
+
     fun getInstalledAppsJson(forceRefresh: Boolean = false): String {
         if (!forceRefresh && cachedJson != null) return cachedJson!!
 
