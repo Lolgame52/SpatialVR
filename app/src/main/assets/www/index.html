@@ -146,7 +146,7 @@
 <body>
 
 <div class="topbar">
-  <div class="logo"><div class="logo-dot"></div>SpatialVR <span style="font-size:12px;color:var(--accent);">v5</span></div>
+  <div class="logo"><div class="logo-dot"></div>SpatialVR <span style="font-size:12px;color:var(--accent);">v6</span></div>
   <button class="pill-btn" onclick="pickApk()">+ Добавить APK</button>
 </div>
 
@@ -281,6 +281,22 @@
     <div style="display:flex;gap:10px;justify-content:flex-end;">
       <button class="pill-btn" onclick="closeQuestModal()">Закрыть</button>
       <button class="pill-btn accent" id="qmForceBtn">Всё равно открыть</button>
+    </div>
+  </div>
+</div>
+
+<div id="patchModal" style="position:fixed;inset:0;background:rgba(4,7,15,0.88);display:none;align-items:center;justify-content:center;z-index:95;padding:20px;">
+  <div class="modal-box">
+    <h3 style="margin:0 0 8px;color:var(--accent);" id="pmTitle">Патчер Quest APK</h3>
+    <div id="pmInfo" style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:14px;">Анализ файла...</div>
+    <div id="pmProgWrap" style="display:none;margin-bottom:14px;">
+      <div id="pmStage" style="font-size:12px;color:var(--accent);margin-bottom:6px;">Подготовка...</div>
+      <div class="p-track" style="width:100%;"><div id="pmFill" class="p-fill"></div></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="pill-btn" onclick="closePatchModal()">Закрыть</button>
+      <button class="pill-btn accent" id="pmPatchBtn" onclick="runApkPatch()">Пропатчить под Monado</button>
+      <button class="pill-btn accent" id="pmInstallBtn" style="display:none;" onclick="installPatched()">Установить APK</button>
     </div>
   </div>
 </div>
@@ -433,6 +449,44 @@ function renderLibrary() {
   });
 }
 function pickApk() { if (window.NativeBridge) window.NativeBridge.pickApkFile(); }
+function closePatchModal() { document.getElementById('patchModal').style.display = 'none'; }
+window.onApkInspected = function(info) {
+  document.getElementById('pmTitle').textContent = info.name + ' (' + info.sizeMb + ' МБ)';
+  const lines = [
+    'OpenXR Loader: ' + (info.hasOpenXrLoader ? 'найден (будет заменён на Khronos)' : 'не найден (будет добавлен Khronos)'),
+    'Архитектура ARM64: ' + (info.hasArm64 ? 'да ✓' : 'нет (может не запуститься)'),
+    (info.hasVrApi ? '⚠ Обнаружен старый Oculus VrApi (частичная совместимость)' : 'Формат совместим с OpenXR / Monado ✓')
+  ];
+  document.getElementById('pmInfo').innerHTML = lines.join('<br>');
+  document.getElementById('pmProgWrap').style.display = 'none';
+  document.getElementById('pmPatchBtn').style.display = 'inline-block';
+  document.getElementById('pmInstallBtn').style.display = 'none';
+  document.getElementById('patchModal').style.display = 'flex';
+};
+function runApkPatch() {
+  document.getElementById('pmPatchBtn').style.display = 'none';
+  document.getElementById('pmProgWrap').style.display = 'block';
+  document.getElementById('pmFill').style.width = '5%';
+  document.getElementById('pmStage').textContent = 'Запуск патчера...';
+  if (window.NativeBridge) window.NativeBridge.startApkPatch();
+}
+window.onPatchProgress = function(pct, stage) {
+  document.getElementById('pmFill').style.width = pct + '%';
+  document.getElementById('pmStage').textContent = stage + ' (' + pct + '%)';
+};
+window.onPatchDone = function() {
+  document.getElementById('pmFill').style.width = '100%';
+  document.getElementById('pmStage').textContent = 'APK пропатчен и подписан! Удалите старую версию игры, если она уже установлена, и нажмите «Установить APK».';
+  document.getElementById('pmInstallBtn').style.display = 'inline-block';
+};
+window.onPatchError = function(msg) {
+  document.getElementById('pmProgWrap').style.display = 'block';
+  document.getElementById('pmStage').textContent = 'Ошибка: ' + msg;
+  document.getElementById('pmPatchBtn').style.display = 'inline-block';
+};
+function installPatched() {
+  if (window.NativeBridge) window.NativeBridge.installPatchedApk();
+}
 
 function renderBindings() {
   const host = document.getElementById('bindingsList');
@@ -874,64 +928,88 @@ function drawSolid(vp, mode, floatArr, rgba, pointSize = 8.0) {
   gl.drawArrays(mode, 0, floatArr.length / 3);
 }
 
+function handLmToWorld(cam3, pts, idx) {
+  const lx = (pts[idx*3] - 0.5) * 0.95;
+  const ly = (0.5 - pts[idx*3 + 1]) * 0.72 - 0.06;
+  const lz = -0.56 - pts[idx*3 + 2] * 0.45;
+  return [
+    cam3[0]*lx + cam3[1]*ly + cam3[2]*lz,
+    cam3[3]*lx + cam3[4]*ly + cam3[5]*lz,
+    cam3[6]*lx + cam3[7]*ly + cam3[8]*lz
+  ];
+}
+
+function drawToolMesh(vp, cam3, style, col, origin, dir) {
+  const handleBack = [origin[0] - dir[0]*0.15, origin[1] - dir[1]*0.15, origin[2] - dir[2]*0.15];
+  const handleTip  = [origin[0] + dir[0]*0.07, origin[1] + dir[1]*0.07, origin[2] + dir[2]*0.07];
+
+  if (style === 'wand') {
+    // 3D-жезл Órbita прямо в руке
+    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleBack, handleTip, 0.017, 0.022, 12), [0.14, 0.18, 0.28, 1.0]);
+    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(handleTip, dir, 0.032, 20), col);
+    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(handleTip, dir, 0.027, 20), [1, 1, 1, 0.8]);
+  } else if (style === 'quest') {
+    // 3D-контроллер Meta Quest Touch прямо в руке
+    const gripDown = [
+      origin[0] - cam3[1]*0.12 - dir[0]*0.05,
+      origin[1] - cam3[4]*0.12 - dir[1]*0.05,
+      origin[2] - cam3[7]*0.12 - dir[2]*0.05
+    ];
+    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(gripDown, handleTip, 0.018, 0.026, 12), [0.18, 0.21, 0.28, 1.0]);
+    const ringC = [handleTip[0] + cam3[1]*0.032, handleTip[1] + cam3[4]*0.032, handleTip[2] + cam3[7]*0.032];
+    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(ringC, dir, 0.058, 24), [0.90, 0.94, 1.0, 0.98]);
+    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(ringC, dir, 0.052, 24), col);
+  } else if (style === 'saber') {
+    // Лазерный меч прямо в руке (рукоять + светящийся клинок + белое ядро)
+    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleBack, handleTip, 0.019, 0.022, 12), [0.24, 0.28, 0.36, 1.0]);
+    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(handleTip, dir, 0.026, 16), col);
+    const bladeTip = [origin[0] + dir[0]*0.82, origin[1] + dir[1]*0.82, origin[2] + dir[2]*0.82];
+    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleTip, bladeTip, 0.022, 0.008, 12), [col[0], col[1], col[2], 0.52]);
+    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleTip, bladeTip, 0.009, 0.003, 10), [1.0, 1.0, 1.0, 0.98]);
+  }
+  return handleTip;
+}
+
 function draw3DHandAndTool(vp, cam3, ro, rd, rayEnd) {
   const style = document.getElementById('handStyle').value;
   const col = COLOR_MAP[document.getElementById('saberColor').value] || COLOR_MAP.cyan;
 
-  // 1) Режим 3D-кистей рук (21 сустав с камеры)
-  if (style === 'hands' && trackedHands.length > 0) {
-    trackedHands.forEach(hand => {
+  if (trackedHands.length > 0) {
+    // Если камера видит 1 или 2 руки — рисуем выбранную 3D-модель ПРЯМО В КАЖДОЙ РУКЕ!
+    trackedHands.forEach((hand, hIdx) => {
       if (!hand.pts || hand.pts.length < 63) return;
-      const wPts = [];
-      for (let i = 0; i < 21; i++) {
-        // Переводим (x,y,z) камеры в 3D-пространство перед глазами
-        const lx = (hand.pts[i*3] - 0.5) * 0.95;
-        const ly = (0.5 - hand.pts[i*3 + 1]) * 0.72 - 0.08;
-        const lz = -0.58 - hand.pts[i*3 + 2] * 0.45;
-        wPts.push([
-          cam3[0]*lx + cam3[1]*ly + cam3[2]*lz,
-          cam3[3]*lx + cam3[4]*ly + cam3[5]*lz,
-          cam3[6]*lx + cam3[7]*ly + cam3[8]*lz
-        ]);
+      if (style === 'hands') {
+        const wPts = [];
+        for (let i = 0; i < 21; i++) wPts.push(handLmToWorld(cam3, hand.pts, i));
+        const boneVerts = [];
+        HAND_CONNECTIONS.forEach(([a, b]) => boneVerts.push(...wPts[a], ...wPts[b]));
+        drawSolid(vp, gl.LINES, new Float32Array(boneVerts), col, 4.0);
+        const jointVerts = [];
+        wPts.forEach(p => jointVerts.push(...p));
+        drawSolid(vp, gl.POINTS, new Float32Array(jointVerts), [0.95, 1.0, 1.0, 0.95], 9.0);
+      } else if (style !== 'laser') {
+        const wristW = handLmToWorld(cam3, hand.pts, 0);
+        const mcpW   = handLmToWorld(cam3, hand.pts, 9);
+        // Направляем меч/контроллер от запястья вперёд-вверх по направлению ладони
+        let dx = mcpW[0] - wristW[0], dy = mcpW[1] - wristW[1], dz = mcpW[2] - wristW[2] - 0.14;
+        const dl = Math.hypot(dx, dy, dz) || 1;
+        const hDir = [dx/dl, dy/dl, dz/dl];
+        const tip = drawToolMesh(vp, cam3, style, col, mcpW, hDir);
+        if (hIdx === 0) {
+          drawSolid(vp, gl.LINES, new Float32Array([...tip, ...rayEnd]), [0.90, 0.97, 1.0, 0.85]);
+        }
       }
-      const boneVerts = [];
-      HAND_CONNECTIONS.forEach(([a, b]) => {
-        boneVerts.push(...wPts[a], ...wPts[b]);
-      });
-      drawSolid(vp, gl.LINES, new Float32Array(boneVerts), col, 4.0);
-      const jointVerts = [];
-      wPts.forEach(p => jointVerts.push(...p));
-      drawSolid(vp, gl.POINTS, new Float32Array(jointVerts), [0.95, 1.0, 1.0, 0.95], 9.0);
     });
+    if (style === 'hands' || style === 'laser') {
+      const p0 = handLmToWorld(cam3, trackedHands[0].pts, 9);
+      drawSolid(vp, gl.LINES, new Float32Array([...p0, ...rayEnd]), [0.90, 0.97, 1.0, 0.85]);
+    }
+  } else {
+    // Рук нет в кадре — показываем модель в удобной видимой зоне справа-внизу
+    const tip = drawToolMesh(vp, cam3, style, col, ro, rd);
+    drawSolid(vp, gl.LINES, new Float32Array([...tip, ...rayEnd]), [0.90, 0.97, 1.0, 0.85]);
   }
 
-  // Координаты рукояти в пространстве
-  const handleBack = [ro[0] - rd[0]*0.16, ro[1] - rd[1]*0.16, ro[2] - rd[2]*0.16];
-  const handleTip  = [ro[0] + rd[0]*0.06, ro[1] + rd[1]*0.06, ro[2] + rd[2]*0.06];
-
-  if (style === 'wand') {
-    // 3D-жезл Órbita: тёмная рукоять + светящееся неоновое кольцо
-    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleBack, handleTip, 0.018, 0.022, 12), [0.12, 0.16, 0.24, 1.0]);
-    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(handleTip, rd, 0.032, 20), col);
-  } else if (style === 'quest') {
-    // 3D-контроллер Meta Quest Touch: рукоять + верхнее трекинг-кольцо
-    const gripDown = [ro[0] - cam3[1]*0.13 - rd[0]*0.04, ro[1] - cam3[4]*0.13 - rd[1]*0.04, ro[2] - cam3[7]*0.13 - rd[2]*0.04];
-    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(gripDown, handleTip, 0.017, 0.024, 12), [0.16, 0.19, 0.25, 1.0]);
-    const ringCenter = [handleTip[0] + cam3[1]*0.035, handleTip[1] + cam3[4]*0.035, handleTip[2] + cam3[7]*0.035];
-    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(ringCenter, rd, 0.056, 24), [0.85, 0.90, 0.96, 0.95]);
-    drawSolid(vp, gl.LINE_STRIP, buildRingLoop(ringCenter, rd, 0.052, 24), col);
-  } else if (style === 'saber') {
-    // Лазерный меч: металлическая рукоять + толстый светящийся клинок
-    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleBack, handleTip, 0.019, 0.021, 12), [0.22, 0.26, 0.34, 1.0]);
-    const bladeTip = [ro[0] + rd[0]*0.95, ro[1] + rd[1]*0.95, ro[2] + rd[2]*0.95];
-    // Внешняя аура клинка
-    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleTip, bladeTip, 0.022, 0.010, 12), [col[0], col[1], col[2], 0.45]);
-    // Яркое белое ядро клинка
-    drawSolid(vp, gl.TRIANGLES, buildCylinderTris(handleTip, bladeTip, 0.009, 0.004, 10), [1.0, 1.0, 1.0, 0.96]);
-  }
-
-  // Тонкий луч прицела (во всех режимах) + точка попадания
-  drawSolid(vp, gl.LINES, new Float32Array([...handleTip, ...rayEnd]), [0.90, 0.97, 1.0, 0.85]);
   drawSolid(vp, gl.POINTS, new Float32Array(rayEnd), hoveredTarget ? col : [1,1,1,1], hoveredTarget ? 12.0 : 8.0);
 }
 
@@ -1202,7 +1280,7 @@ function renderLoop(ts) {
   if (minNow !== lastMinute) { lastMinute = minNow; PANELS.dock.dirty = true; }
 
   const cam3 = getCamToWorld3x3();
-  const localOrig = [0.28, -0.34, -0.36];
+  const localOrig = [0.22, -0.17, -0.52];
   const ro = [
     cam3[0]*localOrig[0] + cam3[1]*localOrig[1] + cam3[2]*localOrig[2],
     cam3[3]*localOrig[0] + cam3[4]*localOrig[1] + cam3[5]*localOrig[2],

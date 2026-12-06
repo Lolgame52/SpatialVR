@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var browserWebView: WebView
     private lateinit var envSetupManager: EnvSetupManager
     private lateinit var appCatalog: AppCatalogManager
+    private lateinit var apkPatcher: ApkPatcherManager
     private lateinit var handTracker: SpatialHandTracker
     private lateinit var phoneSensorManager: SensorManager
 
@@ -102,13 +103,19 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            try {
-                val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            lifecycleScope.launch {
+                try {
+                    val info = apkPatcher.inspectApkUri(uri)
+                    runOnUiThread {
+                        webView.evaluateJavascript("window.onApkInspected && window.onApkInspected($info);", null)
+                    }
+                } catch (e: Exception) {
+                    val err = (e.message ?: "Ошибка чтения APK").replace("'", "")
+                    runOnUiThread {
+                        webView.evaluateJavascript("window.onPatchError && window.onPatchError('$err');", null)
+                    }
                 }
-                startActivity(installIntent)
-            } catch (_: Exception) {}
+            }
         }
     }
 
@@ -119,6 +126,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         envSetupManager = EnvSetupManager(this)
         appCatalog = AppCatalogManager(this)
+        apkPatcher = ApkPatcherManager(this)
         phoneSensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         headSensor = phoneSensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
             ?: phoneSensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
@@ -128,6 +136,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         // 1) Скрытый HD-браузер (десктоп/планшетный вид 1280x720)
         browserWebView = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(BROWSER_W, BROWSER_H)
+            isFocusable = false
+            isFocusableInTouchMode = false
             setInitialScale(100)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -502,6 +512,29 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         fun pickApkFile() {
             runOnUiThread { apkPickerLauncher.launch(arrayOf("application/vnd.android.package-archive", "*/*")) }
         }
+
+        @JavascriptInterface
+        fun startApkPatch() {
+            lifecycleScope.launch {
+                val res = apkPatcher.patchLastApk { pct, stage ->
+                    val safe = stage.replace("'", "")
+                    runOnUiThread {
+                        webView.evaluateJavascript("window.onPatchProgress && window.onPatchProgress($pct, '$safe');", null)
+                    }
+                }
+                runOnUiThread {
+                    if (res.isSuccess) {
+                        webView.evaluateJavascript("window.onPatchDone && window.onPatchDone(true);", null)
+                    } else {
+                        val err = (res.exceptionOrNull()?.message ?: "Ошибка патчинга").replace("'", "")
+                        webView.evaluateJavascript("window.onPatchError && window.onPatchError('$err');", null)
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun installPatchedApk(): Boolean = apkPatcher.installPatchedApk()
 
         @JavascriptInterface
         fun getBatteryLevel(): Int {

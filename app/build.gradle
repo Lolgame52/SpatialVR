@@ -11,12 +11,22 @@ android {
         applicationId "com.spatialvr.launcher"
         minSdk 26
         targetSdk 34
-        versionCode 5
-        versionName "0.5.0"
+        versionCode 6
+        versionName "0.6.0"
+        ndk {
+            abiFilters "arm64-v8a"
+        }
     }
 
     buildTypes {
         release { minifyEnabled false }
+    }
+
+    packaging {
+        jniLibs {
+            // Распаковывает libopenxr_loader.so в nativeLibraryDir для патчера APK
+            useLegacyPackaging = true
+        }
     }
 
     compileOptions {
@@ -24,6 +34,10 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = '17' }
+}
+
+configurations {
+    openxrLoaderAar
 }
 
 dependencies {
@@ -39,4 +53,24 @@ dependencies {
 
     implementation 'com.google.mediapipe:tasks-vision:0.10.14'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+
+    // Официальный Khronos OpenXR Loader (распаковывается в assets/patch/libopenxr_loader.so при сборке)
+    openxrLoaderAar 'org.khronos.openxr:openxr_loader_for_android:1.0.34@aar'
+    // Официальная библиотека подписи APK (v1 + v2 + v3) прямо на телефоне
+    implementation 'com.android.tools.build:apksig:8.3.2'
 }
+
+tasks.register('extractKhronosLoader') {
+    def outFile = file("src/main/assets/patch/libopenxr_loader.so")
+    outputs.file(outFile)
+    doLast {
+        def aar = configurations.openxrLoaderAar.singleFile
+        outFile.parentFile.mkdirs()
+        def matched = zipTree(aar).matching { include '**/android.arm64-v8a/libopenxr_loader.so' }.files
+        if (matched.isEmpty()) {
+            throw new GradleException("libopenxr_loader.so not found inside OpenXR AAR!")
+        }
+        outFile.bytes = matched.iterator().next().bytes
+    }
+}
+tasks.named('preBuild') { dependsOn('extractKhronosLoader') }
