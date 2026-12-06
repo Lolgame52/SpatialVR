@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>SpatialVR</title>
+<style>
+  :root {
+    --bg: #050811;
+    --card: rgba(17, 24, 39, 0.88);
+    --card2: rgba(24, 34, 54, 0.94);
+    --border: rgba(45, 212, 191, 0.25);
+    --accent: #2dd4bf;
+    --accent2: #38bdf8;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at 50% -10%, #0d3642 0%, var(--bg) 58%);
+    color: var(--text); height: 100vh; overflow: hidden; display: flex; flex-direction: column;
+  }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 18px 12px; background: rgba(5, 8, 17, 0.72);
+    border-bottom: 1px solid var(--border); backdrop-filter: blur(12px);
+  }
+  .logo { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .pill-btn {
+    background: rgba(255,255,255,0.07); color: var(--text); border: 1px solid var(--border);
+    border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .pill-btn.accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #04131c; border: none; font-weight: 800;
+  }
+
+  .main-wrap { flex: 1; overflow-y: auto; padding: 18px 16px 94px; }
+  .tab-view { display: none; max-width: 680px; margin: 0 auto; }
+  .tab-view.active { display: block; }
+
+  .carousel-stage { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 0; }
+  .ring-wrap { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 16px; width: 100%; }
+  .nav-arrow {
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: 22px; cursor: pointer;
+  }
+  .app-orb {
+    width: 148px; height: 148px; border-radius: 34px; background: var(--card2);
+    border: 2px solid var(--accent); box-shadow: 0 0 42px rgba(45, 212, 191, 0.28);
+    display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
+  }
+  .app-orb img { width: 96px; height: 96px; border-radius: 22px; object-fit: cover; }
+  .vr-tag {
+    position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.78);
+    border: 1px solid var(--accent); color: var(--accent); font-size: 10px;
+    font-weight: 800; padding: 2px 7px; border-radius: 7px;
+  }
+  .app-title { font-size: 24px; font-weight: 800; margin: 6px 0 4px; }
+  .app-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+  .btn-play {
+    width: 100%; max-width: 340px; background: #fff; color: #050811; border: none;
+    border-radius: 16px; padding: 15px 24px; font-size: 16px; font-weight: 800; cursor: pointer; margin-bottom: 10px;
+  }
+  .btn-room {
+    width: 100%; max-width: 340px; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #03131b; border: none; border-radius: 16px; padding: 14px 24px;
+    font-size: 15px; font-weight: 800; cursor: pointer; margin-bottom: 22px;
+  }
+  .quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 380px; }
+  .quick-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px 8px; text-align: center; cursor: pointer;
+  }
+  .quick-card .ico { font-size: 22px; margin-bottom: 4px; }
+  .quick-card .lbl { font-size: 13px; font-weight: 700; }
+  .quick-card .val { font-size: 11px; color: var(--accent); margin-top: 2px; }
+
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .search-input {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    color: var(--text); border-radius: 12px; padding: 11px 14px; font-size: 14px;
+  }
+  .apps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .app-tile {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; text-align: center;
+  }
+  .app-tile img { width: 48px; height: 48px; border-radius: 12px; }
+  .app-tile .name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px 14px; margin-bottom: 10px;
+  }
+  select, input[type="range"] {
+    background: #0b1220; color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 10px; font-weight: 600; max-width: 190px;
+  }
+  .remap-btn {
+    min-width: 112px; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--accent); background: rgba(45, 212, 191, 0.14);
+    color: var(--text); font-weight: 800; cursor: pointer;
+  }
+  .remap-btn.listening { background: #f59e0b; color: #050811; border-color: #fbbf24; animation: pulse 0.8s infinite; }
+  @keyframes pulse { 50% { opacity: 0.65; } }
+
+  .bottom-nav {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(11, 17, 30, 0.94); border: 1px solid var(--border);
+    border-radius: 999px; padding: 6px; display: flex; gap: 4px;
+    backdrop-filter: blur(14px); z-index: 20; width: calc(100% - 28px); max-width: 420px; justify-content: space-between;
+  }
+  .bottom-nav button {
+    flex: 1; background: transparent; border: none; color: var(--muted);
+    padding: 10px 6px; border-radius: 999px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .bottom-nav button.active { background: rgba(45, 212, 191, 0.2); color: var(--text); }
+
+  #questModal {
+    position: fixed; inset: 0; background: rgba(4, 7, 15, 0.86); display: none;
+    align-items: center; justify-content: center; z-index: 90; padding: 20px;
+  }
+  .modal-box {
+    background: #0f172a; border: 1px solid var(--accent); border-radius: 20px;
+    padding: 20px; max-width: 380px; width: 100%;
+  }
+
+  #envOverlay {
+    position: fixed; inset: 0; background: radial-gradient(circle at 50% 30%, #0d2b38 0%, #04070e 75%);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 80; gap: 14px; padding: 24px; text-align: center;
+  }
+  .spinner {
+    width: 56px; height: 56px; border-radius: 50%;
+    border: 3px solid rgba(45,212,191,0.18); border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .p-track { width: min(340px, 82vw); height: 8px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
+  .p-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.2s; }
+
+  #vrRoom { position: fixed; inset: 0; background: #000; display: none; z-index: 60; }
+  #vrCanvas { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><div class="logo-dot"></div>SpatialVR</div>
+  <button class="pill-btn" onclick="pickApk()">+ Добавить APK</button>
+</div>
+
+<div class="main-wrap">
+  <section id="view-home" class="tab-view active">
+    <div class="carousel-stage">
+      <div class="ring-wrap">
+        <button class="nav-arrow" onclick="stepCarousel(-1)">‹</button>
+        <div class="app-orb">
+          <div class="vr-tag" id="orbBadge">3D</div>
+          <img id="orbIcon" src="" alt="" style="display:none;" />
+          <div id="orbFallback" style="font-size:46px;">🌌</div>
+        </div>
+        <button class="nav-arrow" onclick="stepCarousel(1)">›</button>
+      </div>
+      <div class="app-title" id="orbTitle">3D-комната SpatialVR</div>
+      <div class="app-sub" id="orbSub">3D-браузер · 360° гироскоп · VRBox</div>
+
+      <button class="btn-play" onclick="launchSelectedCarousel()">▶ Запустить</button>
+      <button class="btn-room" onclick="enter3DRoom()">Войти в 3D-комнату</button>
+
+      <div class="quick-grid">
+        <div class="quick-card" onclick="switchTab('controls')">
+          <div class="ico">✋</div><div class="lbl">Руки</div><div class="val" id="qHands">Гибрид</div>
+        </div>
+        <div class="quick-card" onclick="switchTab('controls')">
+          <div class="ico">🎮</div><div class="lbl">Геймпад</div><div class="val" id="qPad">DualSense</div>
+        </div>
+        <div class="quick-card" onclick="switchTab('optics')">
+          <div class="ico">🥽</div><div class="lbl">VRBox</div><div class="val" id="qVisor">Side-by-Side</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-library" class="tab-view">
+    <div class="filter-bar">
+      <input class="search-input" id="libSearch" placeholder="Поиск приложений..." oninput="renderLibrary()" />
+      <button class="pill-btn accent" id="fltAll" onclick="setLibFilter('all')">Все</button>
+      <button class="pill-btn" id="fltVr" onclick="setLibFilter('vr')">Quest VR</button>
+      <button class="pill-btn" id="flt2d" onclick="setLibFilter('2d')">Android</button>
+    </div>
+    <div class="apps-grid" id="appsGrid"></div>
+  </section>
+
+  <section id="view-controls" class="tab-view">
+    <div class="row">
+      <div><strong>Геймпад</strong><div id="padStatus" style="font-size:12px;color:var(--muted);">Поиск Bluetooth...</div></div>
+      <button class="pill-btn" onclick="refreshGamepads()">Обновить</button>
+    </div>
+    <div class="row">
+      <div><strong>Контроллер</strong></div>
+      <select id="controllerType" onchange="saveProfile()">
+        <option value="dualsense">DualSense / PS5</option>
+        <option value="joycon">Пара Joy-Con</option>
+        <option value="generic">Bluetooth-геймпад</option>
+        <option value="hands">Только руки</option>
+      </select>
+    </div>
+    <div class="row">
+      <div><strong>Трекинг рук</strong></div>
+      <select id="trackingMode" onchange="saveProfile()">
+        <option value="hybrid">Гибрид (Камера + Гиро)</option>
+        <option value="gyro_only">Только гироскоп</option>
+      </select>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;">
+      <strong>Клавиши геймпада</strong>
+      <button class="pill-btn" onclick="resetBindings()">Сброс</button>
+    </div>
+    <div id="bindingsList"></div>
+  </section>
+
+  <section id="view-optics" class="tab-view">
+    <div class="row">
+      <div><strong>Экран 3D-комнаты</strong></div>
+      <select id="sbsMode" onchange="saveProfile()">
+        <option value="sbs">Side-by-Side (VRBox)</option>
+        <option value="mono">Моно-экран (тест)</option>
+      </select>
+    </div>
+    <div class="row">
+      <div><strong>Стерео-глубина (IPD)</strong></div>
+      <input type="range" id="ipdRange" min="0" max="14" value="6" oninput="saveProfile()" />
+    </div>
+    <div class="row">
+      <div><strong>Сценарий комнаты</strong></div>
+      <select id="defaultScenario" onchange="currentScenario=this.value;saveProfile()">
+        <option value="aurora">Северное сияние</option>
+        <option value="sunset">Закат</option>
+        <option value="space">Космос</option>
+        <option value="grid">Студийная сетка</option>
+      </select>
+    </div>
+  </section>
+</div>
+
+<div class="bottom-nav">
+  <button class="active" id="nav-home" onclick="switchTab('home')">Главная</button>
+  <button id="nav-library" onclick="switchTab('library')">Библиотека</button>
+  <button id="nav-controls" onclick="switchTab('controls')">Управление</button>
+  <button id="nav-optics" onclick="switchTab('optics')">VRBox</button>
+</div>
+
+<div id="questModal">
+  <div class="modal-box">
+    <h3 style="margin:0 0 8px;color:var(--accent);" id="qmTitle">OpenXR · Meta Quest APK</h3>
+    <p style="font-size:13px;color:var(--muted);line-height:1.45;margin:0 0 16px;">
+      Для запуска нативных игр Meta Quest нужен подключённый C++ OpenXR-рантайм (Monado), который собирается через GitHub Actions.
+    </p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="pill-btn" onclick="closeQuestModal()">Закрыть</button>
+      <button class="pill-btn accent" id="qmForceBtn">Всё равно открыть</button>
+    </div>
+  </div>
+</div>
+
+<div id="envOverlay">
+  <div class="spinner"></div>
+  <h2 style="margin:0;">Настройка окружения</h2>
+  <div id="envStage" style="color:var(--muted);font-size:14px;">Подготовка пространственных данных...</div>
+  <div class="p-track"><div id="envFill" class="p-fill"></div></div>
+  <div id="envPct" style="font-weight:800;color:var(--accent);">0%</div>
+</div>
+
+<div id="vrRoom"><canvas id="vrCanvas"></canvas></div>
+
+<script>
+const DEFAULT_BINDINGS = {
+  trigger:  { label: "Выбор / Курок (Trigger)", key: "R1" },
+  back:     { label: "Назад / Выход (B)",       key: "B"  },
+  keyboard: { label: "Клавиатура (Y)",          key: "Y"  },
+  recenter: { label: "Центрировать взгляд",     key: "START" }
+};
+let bindings = JSON.parse(JSON.stringify(DEFAULT_BINDINGS));
+let listeningAction = null;
+let installedApps = [];
+const iconImages = new Map();
+let carouselIndex = 0;
+let libFilter = 'all';
+let pendingQuestPkg = null;
+
+// Состояние 3D-комнаты
+let vrActive = false;
+let currentScenario = 'aurora';
+let activeMainTab = 'library';
+let showBrowserPanel = true;
+let showKeyboard = false;
+let kbLang = 'ru';
+let kbTarget = 'url'; // 'url' | 'page'
+let browserUrlText = 'https://www.google.com';
+let libPage = 0;
+let batteryPct = 100;
+
+// Живой кадр нативного 3D-браузера
+const browserFrameImg = new Image();
+let browserFrameReady = false;
+browserFrameImg.onload = () => {
+  browserFrameReady = true;
+  if (vrActive && showBrowserPanel) PANELS.browser.dirty = true;
+};
+window.on3DBrowserFrame = function(dataUrl) { browserFrameImg.src = dataUrl; };
+window.on3DBrowserUrl = function(url) {
+  if (url) { browserUrlText = url; PANELS.browser.dirty = true; }
+};
+
+let headMat = [1,0,0, 0,1,0, 0,0,1];
+let recenterYaw = 0;
+let needInitialRecenter = true;
+let wandYaw = 0, wandPitch = 0;
+let trackedHands = [];
+let hoveredTarget = null;
+let lastClickMs = 0;
+
+// ==================== 2D МЕНЮ ====================
+function switchTab(id) {
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  if (id === 'controls') refreshGamepads();
+}
+function getCarouselItems() {
+  return [{ pkg: '__ROOM__', name: '3D-комната SpatialVR', isVr: true, runtime: '3D-браузер · 360° гироскоп', icon: '' }]
+    .concat(installedApps);
+}
+function renderCarousel() {
+  const list = getCarouselItems();
+  if (carouselIndex < 0) carouselIndex = list.length - 1;
+  if (carouselIndex >= list.length) carouselIndex = 0;
+  const item = list[carouselIndex];
+  document.getElementById('orbTitle').textContent = item.name;
+  document.getElementById('orbSub').textContent = item.runtime;
+  document.getElementById('orbBadge').textContent = item.pkg === '__ROOM__' ? '3D' : (item.isVr ? 'QUEST' : '2D');
+  const img = document.getElementById('orbIcon'), fb = document.getElementById('orbFallback');
+  if (item.icon) { img.src = item.icon; img.style.display = 'block'; fb.style.display = 'none'; }
+  else { img.style.display = 'none'; fb.style.display = 'block'; }
+}
+function stepCarousel(d) { carouselIndex += d; renderCarousel(); }
+
+function openAppSmart(app) {
+  if (app.pkg === '__ROOM__') { enter3DRoom(); return; }
+  if (app.isVr) {
+    pendingQuestPkg = app.pkg;
+    document.getElementById('qmTitle').textContent = app.name + ' (Meta Quest APK)';
+    document.getElementById('questModal').style.display = 'flex';
+    return;
+  }
+  if (window.NativeBridge) window.NativeBridge.launchPackage(app.pkg);
+}
+function closeQuestModal() { document.getElementById('questModal').style.display = 'none'; }
+document.getElementById('qmForceBtn').onclick = () => {
+  closeQuestModal();
+  if (pendingQuestPkg && window.NativeBridge) window.NativeBridge.launchPackage(pendingQuestPkg);
+};
+function launchSelectedCarousel() { openAppSmart(getCarouselItems()[carouselIndex]); }
+
+function setLibFilter(f) {
+  libFilter = f;
+  ['All','Vr','2d'].forEach(k => document.getElementById('flt'+k).classList.remove('accent'));
+  document.getElementById(f==='all'?'fltAll':f==='vr'?'fltVr':'flt2d').classList.add('accent');
+  renderLibrary();
+}
+function renderLibrary() {
+  const q = (document.getElementById('libSearch').value || '').toLowerCase();
+  const grid = document.getElementById('appsGrid');
+  grid.innerHTML = '';
+  installedApps.filter(a => {
+    if (libFilter === 'vr' && !a.isVr) return false;
+    if (libFilter === '2d' && a.isVr) return false;
+    return a.name.toLowerCase().includes(q);
+  }).forEach(app => {
+    const div = document.createElement('div');
+    div.className = 'app-tile';
+    div.onclick = () => openAppSmart(app);
+    div.innerHTML = `
+      ${app.icon ? `<img src="${app.icon}" />` : '<div style="font-size:32px;">📱</div>'}
+      <div class="name">${app.name}</div>
+      <div style="font-size:10px;color:${app.isVr ? 'var(--accent)' : 'var(--muted)'};">${app.isVr ? 'Quest VR' : 'Android'}</div>
+    `;
+    grid.appendChild(div);
+  });
+}
+function pickApk() { if (window.NativeBridge) window.NativeBridge.pickApkFile(); }
+
+function renderBindings() {
+  const host = document.getElementById('bindingsList');
+  host.innerHTML = '';
+  Object.entries(bindings).forEach(([id, item]) => {
+    const isL = listeningAction === id;
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<div><strong>${item.label}</strong></div>
+      <button class="remap-btn ${isL ? 'listening' : ''}" onclick="startRemap('${id}')">
+        ${isL ? 'Нажмите...' : item.key}
+      </button>`;
+    host.appendChild(row);
+  });
+}
+function startRemap(id) {
+  listeningAction = id; renderBindings();
+  if (window.NativeBridge) window.NativeBridge.setRemapListening(true);
+}
+window.onNativeKeyCaptured = function(code, name) {
+  if (!listeningAction) return;
+  const old = bindings[listeningAction].key;
+  Object.values(bindings).forEach(b => { if (b.key === name) b.key = old; });
+  bindings[listeningAction].key = name;
+  listeningAction = null; saveProfile(); renderBindings();
+};
+window.onNativeGamepadButton = function(code, name, pressed) {
+  if (!pressed || !vrActive) return;
+  if (name === bindings.trigger.key) triggerClick();
+  else if (name === bindings.recenter.key) recenterView();
+  else if (name === bindings.keyboard.key) { showKeyboard = !showKeyboard; markAllDirty(); }
+  else if (name === bindings.back.key) {
+    if (showKeyboard) { showKeyboard = false; markAllDirty(); }
+    else exit3DRoom();
+  }
+};
+window.onNativeAxes = function(lx, ly, rx, ry) {
+  if (!vrActive) return;
+  if (Math.abs(rx) > 0.14) wandYaw = Math.max(-0.85, Math.min(0.85, wandYaw - rx * 0.032));
+  if (Math.abs(ry) > 0.14) wandPitch = Math.max(-0.65, Math.min(0.65, wandPitch - ry * 0.032));
+  // Левый стик вверх/вниз прокручивает 3D-браузер
+  if (showBrowserPanel && Math.abs(ly) > 0.25 && window.NativeBridge) {
+    window.NativeBridge.browserScroll(Math.round(ly * 32));
+  }
+};
+
+function refreshGamepads() {
+  const el = document.getElementById('padStatus');
+  if (window.NativeBridge) {
+    try {
+      const list = JSON.parse(window.NativeBridge.getConnectedGamepads());
+      if (list.length > 0) {
+        el.textContent = list.map(g => `${g.name}${g.hasGyro ? ' · гироскоп ✓' : ''}`).join(', ');
+        return;
+      }
+    } catch (e) {}
+  }
+  el.textContent = 'Геймпад не подключён';
+}
+
+function saveProfile() {
+  const p = {
+    controllerType: document.getElementById('controllerType').value,
+    trackingMode: document.getElementById('trackingMode').value,
+    sbsMode: document.getElementById('sbsMode').value,
+    ipd: Number(document.getElementById('ipdRange').value),
+    scenario: currentScenario,
+    bindings
+  };
+  document.getElementById('qHands').textContent = p.trackingMode === 'hybrid' ? 'Гибрид' : '3DoF';
+  document.getElementById('qPad').textContent = p.controllerType === 'dualsense' ? 'DualSense' : p.controllerType === 'joycon' ? 'Joy-Con' : p.controllerType === 'hands' ? 'Руки' : 'Gamepad';
+  document.getElementById('qVisor').textContent = p.sbsMode === 'sbs' ? 'Side-by-Side' : 'Моно';
+  const s = JSON.stringify(p);
+  localStorage.setItem('spatial_v4_profile', s);
+  if (window.NativeBridge) window.NativeBridge.saveProfile('v4', s);
+}
+
+function loadProfile() {
+  let raw = localStorage.getItem('spatial_v4_profile') || '';
+  if (!raw && window.NativeBridge) raw = window.NativeBridge.loadProfile('v4');
+  if (!raw) return;
+  try {
+    const p = JSON.parse(raw);
+    if (p.controllerType) document.getElementById('controllerType').value = p.controllerType;
+    if (p.trackingMode) document.getElementById('trackingMode').value = p.trackingMode;
+    if (p.sbsMode) document.getElementById('sbsMode').value = p.sbsMode;
+    if (p.ipd !== undefined) document.getElementById('ipdRange').value = p.ipd;
+    if (p.scenario) { currentScenario = p.scenario; document.getElementById('defaultScenario').value = p.scenario; }
+    if (p.bindings) bindings = { ...DEFAULT_BINDINGS, ...p.bindings };
+  } catch (e) {}
+}
+function resetBindings() {
+  bindings = JSON.parse(JSON.stringify(DEFAULT_BINDINGS));
+  listeningAction = null;
+  if (window.NativeBridge) window.NativeBridge.setRemapListening(false);
+  saveProfile(); renderBindings();
+}
+
+window.onInstalledApps = function(list) {
+  installedApps = Array.isArray(list) ? list : [];
+  installedApps.forEach(a => {
+    if (a.icon && !iconImages.has(a.pkg)) {
+      const im = new Image();
+      im.onload = () => { if (vrActive) markAllDirty(); };
+      im.src = a.icon;
+      iconImages.set(a.pkg, im);
+    }
+  });
+  renderCarousel();
+  renderLibrary();
+  markAllDirty();
+};
+
+// ==================== ВХОД / ВЫХОД В 3D ====================
+function enter3DRoom() {
+  if (window.NativeBridge) window.NativeBridge.setVrOrientation(true);
+  document.getElementById('envOverlay').style.display = 'flex';
+  if (window.NativeBridge) {
+    batteryPct = window.NativeBridge.getBatteryLevel();
+    window.NativeBridge.startEnvironmentSetup();
+  } else {
+    let pct = 0;
+    const iv = setInterval(() => {
+      pct += 25;
+      window.onEnvProgress(Math.min(pct, 100), pct < 80 ? 'Настройка окружения...' : 'Калибровка оптики...');
+      if (pct >= 100) { clearInterval(iv); window.onEnvReady(true); }
+    }, 80);
+  }
+}
+window.onEnvProgress = function(pct, stage) {
+  document.getElementById('envFill').style.width = pct + '%';
+  document.getElementById('envPct').textContent = pct + '%';
+  document.getElementById('envStage').textContent = stage;
+};
+window.onEnvReady = function() {
+  document.getElementById('envOverlay').style.display = 'none';
+  document.getElementById('vrRoom').style.display = 'block';
+  initWebGL();
+  needInitialRecenter = true;
+  wandYaw = 0; wandPitch = 0;
+  vrActive = true;
+  if (window.NativeBridge) window.NativeBridge.set3DBrowserStreaming(showBrowserPanel);
+  markAllDirty();
+  requestAnimationFrame(renderLoop);
+};
+function exit3DRoom() {
+  vrActive = false;
+  document.getElementById('vrRoom').style.display = 'none';
+  if (window.NativeBridge) {
+    window.NativeBridge.set3DBrowserStreaming(false);
+    window.NativeBridge.stopHandTracking();
+    window.NativeBridge.setVrOrientation(false);
+  }
+}
+
+// ==================== СЕНСОРЫ 360° ====================
+function recenterView() {
+  const fx = -headMat[2], fz = -headMat[8];
+  recenterYaw = Math.atan2(fx, -fz);
+  wandYaw = 0;
+  wandPitch = 0;
+}
+window.onNativeHeadMatrix = function(m, gX, gY, gZ) {
+  headMat = m;
+  if (needInitialRecenter) { recenterView(); needInitialRecenter = false; }
+  wandYaw = Math.max(-0.9, Math.min(0.9, wandYaw + gZ * 0.014));
+  wandPitch = Math.max(-0.7, Math.min(0.7, wandPitch + gX * 0.014));
+};
+window.onNativeHands = function(hands) {
+  trackedHands = Array.isArray(hands) ? hands : [];
+  if (trackedHands.length > 0 && document.getElementById('trackingMode').value === 'hybrid') {
+    wandYaw = (0.5 - trackedHands[0].x) * 1.4;
+    wandPitch = (0.5 - trackedHands[0].y) * 1.1;
+    if (trackedHands[0].pinch) triggerClick();
+  }
+};
+
+// ==================== WEBGL 3D ДВИЖОК ====================
+let gl = null, bgProg = null, panelProg = null, lineProg = null;
+let quadBuf = null, bgBuf = null, lineBuf = null;
+
+const PANELS = {
+  main: {
+    pos: [0.68, 0.18, -2.18], rotY: -0.26, rotX: 0.0, w: 1.56, h: 1.06,
+    cw: 820, ch: 560, canvas: null, ctx: null, tex: null, dirty: true, hits: []
+  },
+  browser: {
+    pos: [-0.88, 0.18, -2.02], rotY: 0.30, rotX: 0.0, w: 1.64, h: 1.12,
+    cw: 840, ch: 610, canvas: null, ctx: null, tex: null, dirty: true, hits: []
+  },
+  dock: {
+    pos: [0.0, -0.58, -1.68], rotY: 0.0, rotX: -0.22, w: 1.58, h: 0.22,
+    cw: 920, ch: 130, canvas: null, ctx: null, tex: null, dirty: true, hits: []
+  },
+  keyboard: {
+    pos: [-0.25, -0.28, -1.46], rotY: 0.12, rotX: -0.32, w: 1.24, h: 0.44,
+    cw: 760, ch: 270, canvas: null, ctx: null, tex: null, dirty: true, hits: []
+  }
+};
+
+function markAllDirty() { Object.values(PANELS).forEach(p => { p.dirty = true; }); }
+
+function compileShader(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s;
+}
+function createProgram(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p); return p;
+}
+
+function initWebGL() {
+  if (gl) return;
+  const canvas = document.getElementById('vrCanvas');
+  gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) return;
+
+  bgProg = createProgram(
+    `attribute vec2 aPos; varying vec2 vNdc;
+     void main() { vNdc = aPos; gl_Position = vec4(aPos, 0.999, 1.0); }`,
+    `precision highp float;
+     varying vec2 vNdc;
+     uniform mat3 uInvCam;
+     uniform vec2 uTanHalfFov;
+     uniform float uTime;
+     uniform int uScene;
+     void main() {
+       vec3 dirCam = normalize(vec3(vNdc.x * uTanHalfFov.x, vNdc.y * uTanHalfFov.y, -1.0));
+       vec3 d = normalize(uInvCam * dirCam);
+       vec3 col = vec3(0.02, 0.03, 0.06);
+       if (uScene == 0) {
+         float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+         col = mix(vec3(0.01, 0.03, 0.06), vec3(0.02, 0.14, 0.16), smoothstep(0.45, 0.95, h));
+         float wave = sin(d.x * 5.0 + uTime * 0.4 + sin(d.z * 3.0)) * 0.5 + 0.5;
+         float band = exp(-pow((d.y - 0.28 - wave * 0.12) * 5.5, 2.0));
+         float band2 = exp(-pow((d.y - 0.44 + wave * 0.08) * 6.5, 2.0));
+         col += vec3(0.06, 0.58, 0.42) * band * 0.55 + vec3(0.10, 0.36, 0.68) * band2 * 0.35;
+       } else if (uScene == 1) {
+         float h = clamp(d.y, -0.2, 1.0);
+         col = mix(vec3(0.75, 0.24, 0.08), vec3(0.14, 0.05, 0.26), smoothstep(-0.02, 0.45, h));
+         float sun = smoothstep(0.985, 0.994, dot(d, normalize(vec3(0.0, 0.14, -1.0))));
+         col += vec3(1.0, 0.65, 0.2) * sun;
+       } else if (uScene == 2) {
+         col = vec3(0.01, 0.02, 0.06) + vec3(0.04, 0.02, 0.10) * max(0.0, d.y);
+         vec2 p = floor(vec2(atan(d.x, d.z) * 45.0, asin(clamp(d.y, -1.0, 1.0)) * 45.0));
+         float st = fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+         if (st > 0.988) col += vec3(0.85, 0.92, 1.0);
+       } else {
+         col = mix(vec3(0.08, 0.10, 0.14), vec3(0.16, 0.19, 0.24), clamp(d.y + 0.3, 0.0, 1.0));
+       }
+       if (d.y < -0.005) {
+         float t = -1.35 / d.y;
+         vec2 fp = d.xz * t;
+         float dist = length(fp);
+         float fade = exp(-dist * 0.09);
+         vec2 gp = abs(fract(fp * 1.15 - 0.5) - 0.5);
+         float lw = clamp(0.024 + dist * 0.004, 0.024, 0.12);
+         float grid = max(1.0 - smoothstep(0.0, lw, gp.x), 1.0 - smoothstep(0.0, lw, gp.y));
+         vec3 gridCol = (uScene == 1) ? vec3(0.95, 0.45, 0.20) : vec3(0.18, 0.83, 0.75);
+         vec3 floorCol = vec3(0.02, 0.03, 0.05) + gridCol * grid * 0.28 * fade;
+         float ring = exp(-pow((dist - 1.75) * 28.0, 2.0));
+         floorCol += vec3(0.18, 0.88, 0.78) * ring * 0.85;
+         col = mix(col, floorCol, smoothstep(-0.005, -0.05, d.y));
+       }
+       gl_FragColor = vec4(col, 1.0);
+     }`
+  );
+
+  panelProg = createProgram(
+    `attribute vec3 aPos; attribute vec2 aUv; uniform mat4 uMvp; varying vec2 vUv;
+     void main() { vUv = aUv; gl_Position = uMvp * vec4(aPos, 1.0); }`,
+    `precision mediump float; varying vec2 vUv; uniform sampler2D uTex;
+     void main() { vec4 c = texture2D(uTex, vUv); if (c.a < 0.02) discard; gl_FragColor = c; }`
+  );
+
+  lineProg = createProgram(
+    `attribute vec3 aPos; uniform mat4 uVp;
+     void main() { gl_Position = uVp * vec4(aPos, 1.0); gl_PointSize = 10.0; }`,
+    `precision mediump float; uniform vec4 uColor;
+     void main() { gl_FragColor = uColor; }`
+  );
+
+  bgBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bgBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+  quadBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+    -0.5,  0.5, 0,  0, 0,
+    -0.5, -0.5, 0,  0, 1,
+     0.5,  0.5, 0,  1, 0,
+     0.5, -0.5, 0,  1, 1
+  ]), gl.STATIC_DRAW);
+
+  lineBuf = gl.createBuffer();
+
+  Object.values(PANELS).forEach(p => {
+    p.canvas = document.createElement('canvas');
+    p.canvas.width = p.cw; p.canvas.height = p.ch;
+    p.ctx = p.canvas.getContext('2d');
+    p.tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, p.tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  });
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+}
+
+function mulMat4(a, b) {
+  const out = new Float32Array(16);
+  for (let c = 0; c < 4; c++)
+    for (let r = 0; r < 4; r++)
+      out[c*4+r] = a[0*4+r]*b[c*4+0] + a[1*4+r]*b[c*4+1] + a[2*4+r]*b[c*4+2] + a[3*4+r]*b[c*4+3];
+  return out;
+}
+function perspective(fovRad, aspect, near, far) {
+  const f = 1 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function getCamToWorld3x3() {
+  const cy = Math.cos(-recenterYaw), sy = Math.sin(-recenterYaw), m = headMat;
+  return [
+    cy*m[0] + sy*m[6], cy*m[1] + sy*m[7], cy*m[2] + sy*m[8],
+    m[3],              m[4],              m[5],
+    -sy*m[0] + cy*m[6], -sy*m[1] + cy*m[7], -sy*m[2] + cy*m[8]
+  ];
+}
+function buildViewMat4(cam3, eyeOffsetX) {
+  const ex = cam3[0]*eyeOffsetX, ey = cam3[3]*eyeOffsetX, ez = cam3[6]*eyeOffsetX;
+  const tx = -(cam3[0]*ex + cam3[3]*ey + cam3[6]*ez);
+  const ty = -(cam3[1]*ex + cam3[4]*ey + cam3[7]*ez);
+  const tz = -(cam3[2]*ex + cam3[5]*ey + cam3[8]*ez);
+  return new Float32Array([
+    cam3[0], cam3[1], cam3[2], 0,
+    cam3[3], cam3[4], cam3[5], 0,
+    cam3[6], cam3[7], cam3[8], 0,
+    tx, ty, tz, 1
+  ]);
+}
+function buildPanelModel4(p) {
+  const cy = Math.cos(p.rotY), sy = Math.sin(p.rotY);
+  const cx = Math.cos(p.rotX), sx = Math.sin(p.rotX);
+  return new Float32Array([
+    cy*p.w, 0, -sy*p.w, 0,
+    sy*sx*p.h, cx*p.h, cy*sx*p.h, 0,
+    sy*cx, -sx, cy*cx, 0,
+    p.pos[0], p.pos[1], p.pos[2], 1
+  ]);
+}
+function raycastPanel(p, ro, rd) {
+  const cy = Math.cos(p.rotY), sy = Math.sin(p.rotY);
+  const cx = Math.cos(p.rotX), sx = Math.sin(p.rotX);
+  const right = [cy, 0, -sy], up = [sy*sx, cx, cy*sx], normal = [sy*cx, -sx, cy*cx];
+  const denom = rd[0]*normal[0] + rd[1]*normal[1] + rd[2]*normal[2];
+  if (Math.abs(denom) < 1e-4) return null;
+  const t = ((p.pos[0]-ro[0])*normal[0] + (p.pos[1]-ro[1])*normal[1] + (p.pos[2]-ro[2])*normal[2]) / denom;
+  if (t < 0.2 || t > 10.0) return null;
+  const hx = ro[0]+rd[0]*t-p.pos[0], hy = ro[1]+rd[1]*t-p.pos[1], hz = ro[2]+rd[2]*t-p.pos[2];
+  const u = (hx*right[0] + hy*right[1] + hz*right[2]) / p.w + 0.5;
+  const v = 0.5 - (hx*up[0] + hy*up[1] + hz*up[2]) / p.h;
+  if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+  return { t, u, v, hit: [ro[0]+rd[0]*t, ro[1]+rd[1]*t, ro[2]+rd[2]*t] };
+}
+
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+}
+
+function drawPanelButton(p, id, x, y, w, h, label, active, action, iconImg) {
+  p.hits.push({ id, x: x/p.cw, y: y/p.ch, w: w/p.cw, h: h/p.ch, action });
+  const isHov = hoveredTarget && hoveredTarget.panel === p && hoveredTarget.id === id;
+  const ctx = p.ctx;
+  rrect(ctx, x, y, w, h, 12);
+  ctx.fillStyle = active ? 'rgba(45,212,191,0.30)' : isHov ? 'rgba(56,189,248,0.28)' : 'rgba(255,255,255,0.08)';
+  ctx.fill();
+  ctx.strokeStyle = isHov || active ? '#2dd4bf' : 'rgba(148,163,184,0.26)';
+  ctx.lineWidth = isHov ? 3 : 1.5; ctx.stroke();
+
+  if (iconImg && iconImg.complete && iconImg.naturalWidth > 0) {
+    const s = Math.min(w, h) * 0.44;
+    ctx.drawImage(iconImg, x + (w - s)/2, y + 14, s, s);
+    ctx.fillStyle = '#f8fafc'; ctx.font = '600 18px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(label, x + w/2, y + h - 12, w - 14);
+  } else {
+    ctx.fillStyle = '#f8fafc'; ctx.font = '700 20px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + w/2, y + h/2, w - 12);
+  }
+}
+
+function paintMainPanel() {
+  const p = PANELS.main, ctx = p.ctx;
+  p.hits = [];
+  ctx.clearRect(0, 0, p.cw, p.ch);
+  rrect(ctx, 4, 4, p.cw-8, p.ch-8, 26);
+  ctx.fillStyle = 'rgba(10, 16, 28, 0.90)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(45, 212, 191, 0.62)'; ctx.lineWidth = 3; ctx.stroke();
+
+  ctx.fillStyle = '#2dd4bf'; ctx.font = '800 25px sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(activeMainTab === 'library' ? 'Все приложения' : 'Сценарии комнаты', 26, 40);
+
+  if (activeMainTab === 'library') {
+    const cols = 4, rows = 3, per = 12;
+    const slice = installedApps.slice(libPage * per, libPage * per + per);
+    const cw = (p.cw - 74) / cols, ch = (p.ch - 108) / rows;
+    slice.forEach((app, i) => {
+      const c = i % cols, r = Math.floor(i / cols);
+      drawPanelButton(p, 'app_' + app.pkg, 22 + c*(cw+10), 74 + r*(ch+10), cw, ch,
+        app.name.slice(0, 12), app.isVr, () => openAppSmart(app), iconImages.get(app.pkg));
+    });
+    if (installedApps.length > per) {
+      drawPanelButton(p, 'pg_prev', p.cw - 134, 16, 48, 40, '‹', false, () => { libPage = Math.max(0, libPage-1); markAllDirty(); });
+      drawPanelButton(p, 'pg_next', p.cw - 76,  16, 48, 40, '›', false, () => { if ((libPage+1)*per < installedApps.length) libPage++; markAllDirty(); });
+    }
+  } else {
+    const sc = [
+      { id:'aurora', name:'Северное сияние' },
+      { id:'sunset', name:'Закат' },
+      { id:'space',  name:'Космос' },
+      { id:'grid',   name:'Студийная сетка' }
+    ];
+    sc.forEach((s, i) => {
+      const bw = (p.cw - 64)/2, bh = (p.ch - 118)/2;
+      drawPanelButton(p, 'sc_' + s.id, 24 + (i%2)*(bw+16), 80 + Math.floor(i/2)*(bh+16), bw, bh, s.name, currentScenario === s.id, () => {
+        currentScenario = s.id; saveProfile(); markAllDirty();
+      });
+    });
+  }
+  uploadTex(p);
+}
+
+// === НАСТОЯЩИЙ 3D-БРАУЗЕР ПРЯМО НА WEBGL-ПАНЕЛИ ===
+function paintBrowserPanel() {
+  const p = PANELS.browser, ctx = p.ctx;
+  p.hits = [];
+  ctx.clearRect(0, 0, p.cw, p.ch);
+  rrect(ctx, 4, 4, p.cw-8, p.ch-8, 26);
+  ctx.fillStyle = 'rgba(10, 16, 28, 0.94)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)'; ctx.lineWidth = 3; ctx.stroke();
+
+  // Верхняя адресная панель 3D-браузера
+  drawPanelButton(p, 'b_back', 16, 16, 48, 46, '‹', false, () => { window.NativeBridge && window.NativeBridge.browserBack(); });
+  drawPanelButton(p, 'b_rel',  70, 16, 48, 46, '↻', false, () => { window.NativeBridge && window.NativeBridge.browserReload(); });
+  drawPanelButton(p, 'b_url',  124, 16, 390, 46, browserUrlText.slice(0, 34), showKeyboard && kbTarget === 'url', () => {
+    kbTarget = 'url'; showKeyboard = true; markAllDirty();
+  });
+  drawPanelButton(p, 'b_yt',   520, 16, 92, 46, 'YouTube', false, () => {
+    browserUrlText = 'https://m.youtube.com';
+    window.NativeBridge && window.NativeBridge.browserNavigate(browserUrlText);
+  });
+  drawPanelButton(p, 'b_up',   620, 16, 48, 46, '▲', false, () => { window.NativeBridge && window.NativeBridge.browserScroll(-240); });
+  drawPanelButton(p, 'b_dn',   674, 16, 48, 46, '▼', false, () => { window.NativeBridge && window.NativeBridge.browserScroll(240); });
+  drawPanelButton(p, 'b_gg',   730, 16, 94, 46, 'Google', false, () => {
+    browserUrlText = 'https://www.google.com';
+    window.NativeBridge && window.NativeBridge.browserNavigate(browserUrlText);
+  });
+
+  // Область живого рендера веб-страницы (800x520)
+  const vx = 20, vy = 74, vw = 800, vh = 520;
+  p.hits.push({
+    id: 'b_viewport',
+    x: vx/p.cw, y: vy/p.ch, w: vw/p.cw, h: vh/p.ch,
+    action: (hitU, hitV) => {
+      const localU = (hitU - vx/p.cw) / (vw/p.cw);
+      const localV = (hitV - vy/p.ch) / (vh/p.ch);
+      kbTarget = 'page';
+      if (window.NativeBridge) window.NativeBridge.browserTap(localU, localV);
+    }
+  });
+
+  ctx.save();
+  rrect(ctx, vx, vy, vw, vh, 14);
+  ctx.clip();
+  if (browserFrameReady) {
+    ctx.drawImage(browserFrameImg, vx, vy, vw, vh);
+  } else {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(vx, vy, vw, vh);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '600 24px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Загрузка 3D-браузера...', vx + vw/2, vy + vh/2);
+  }
+  ctx.restore();
+
+  uploadTex(p);
+}
+
+function paintDockPanel() {
+  const p = PANELS.dock, ctx = p.ctx;
+  p.hits = [];
+  ctx.clearRect(0, 0, p.cw, p.ch);
+  rrect(ctx, 4, 4, p.cw-8, p.ch-8, 44);
+  ctx.fillStyle = 'rgba(9, 14, 26, 0.92)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(45, 212, 191, 0.55)'; ctx.lineWidth = 3; ctx.stroke();
+
+  const hhmm = new Date().toTimeString().slice(0, 5);
+  ctx.fillStyle = '#f8fafc'; ctx.font = '800 28px sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(hhmm, 28, 48);
+  ctx.fillStyle = '#2dd4bf'; ctx.font = '700 20px sans-serif';
+  ctx.fillText(batteryPct + '%', 28, 86);
+
+  const btns = [
+    { id:'d_lib', lbl:'Прилож.', act:() => { activeMainTab='library'; markAllDirty(); }, on: activeMainTab==='library' },
+    { id:'d_brw', lbl:'Браузер', act:() => {
+        showBrowserPanel = !showBrowserPanel;
+        if (window.NativeBridge) window.NativeBridge.set3DBrowserStreaming(showBrowserPanel);
+        markAllDirty();
+      }, on: showBrowserPanel },
+    { id:'d_scn', lbl:'Сцены',   act:() => { activeMainTab='scenarios'; markAllDirty(); }, on: activeMainTab==='scenarios' },
+    { id:'d_kbd', lbl:'Клава',   act:() => { showKeyboard=!showKeyboard; markAllDirty(); }, on: showKeyboard },
+    { id:'d_ctr', lbl:'Центр',   act:() => { recenterView(); }, on: false },
+    { id:'d_ext', lbl:'Выход',   act:() => { exit3DRoom(); }, on: false }
+  ];
+  const sx = 148, bw = (p.cw - sx - 24) / btns.length;
+  btns.forEach((b, i) => drawPanelButton(p, b.id, sx + i*bw + 4, 22, bw - 8, p.ch - 44, b.lbl, b.on, b.act));
+  uploadTex(p);
+}
+
+const KB_RU = [
+  ['1','2','3','4','5','6','7','8','9','0','⌫'],
+  ['й','ц','у','к','е','н','г','ш','щ','з','х'],
+  ['ф','ы','в','а','п','р','о','л','д','ж','э'],
+  ['EN','я','ч','с','м','и','т','ь','б','ю','↵']
+];
+const KB_EN = [
+  ['1','2','3','4','5','6','7','8','9','0','⌫'],
+  ['q','w','e','r','t','y','u','i','o','p','.'],
+  ['a','s','d','f','g','h','j','k','l','/','-'],
+  ['RU','z','x','c','v','b','n','m',' ','Go','↵']
+];
+function paintKeyboardPanel() {
+  const p = PANELS.keyboard, ctx = p.ctx;
+  p.hits = [];
+  ctx.clearRect(0, 0, p.cw, p.ch);
+  rrect(ctx, 4, 4, p.cw-8, p.ch-8, 22);
+  ctx.fillStyle = 'rgba(8, 13, 24, 0.95)'; ctx.fill();
+  ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 3; ctx.stroke();
+
+  const layout = kbLang === 'ru' ? KB_RU : KB_EN;
+  const rh = (p.ch - 24) / layout.length;
+  layout.forEach((row, r) => {
+    const kw = (p.cw - 24) / row.length;
+    row.forEach((ch, c) => {
+      drawPanelButton(p, `k_${r}_${c}`, 12 + c*kw + 2, 12 + r*rh + 2, kw - 4, rh - 4, ch, false, () => {
+        if (ch === 'EN') { kbLang = 'en'; markAllDirty(); return; }
+        if (ch === 'RU') { kbLang = 'ru'; markAllDirty(); return; }
+        if (kbTarget === 'page' && window.NativeBridge) {
+          if (ch === '⌫') window.NativeBridge.browserTypeChar('BACKSPACE');
+          else if (ch === '↵' || ch === 'Go') window.NativeBridge.browserTypeChar('ENTER');
+          else window.NativeBridge.browserTypeChar(ch);
+        } else {
+          if (ch === '⌫') browserUrlText = browserUrlText.slice(0, -1);
+          else if (ch === '↵' || ch === 'Go') {
+            window.NativeBridge && window.NativeBridge.browserNavigate(browserUrlText);
+            showKeyboard = false;
+          } else browserUrlText += ch;
+        }
+        markAllDirty();
+      });
+    });
+  });
+  uploadTex(p);
+}
+
+function uploadTex(p) {
+  gl.bindTexture(gl.TEXTURE_2D, p.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, p.canvas);
+  p.dirty = false;
+}
+
+function triggerClick() {
+  const now = Date.now();
+  if (now - lastClickMs < 220) return;
+  lastClickMs = now;
+  if (hoveredTarget && hoveredTarget.action) {
+    hoveredTarget.action(hoveredTarget.u, hoveredTarget.v);
+  }
+}
+
+document.getElementById('vrCanvas').addEventListener('pointerdown', () => { triggerClick(); });
+
+let lastMinute = -1;
+function renderLoop(ts) {
+  if (!vrActive || !gl) return;
+  const canvas = document.getElementById('vrCanvas');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rw = Math.floor(window.innerWidth * dpr), rh = Math.floor(window.innerHeight * dpr);
+  if (canvas.width !== rw || canvas.height !== rh) { canvas.width = rw; canvas.height = rh; }
+
+  const minNow = new Date().getMinutes();
+  if (minNow !== lastMinute) { lastMinute = minNow; PANELS.dock.dirty = true; }
+
+  const cam3 = getCamToWorld3x3();
+  const localOrig = [0.26, -0.34, -0.32];
+  const ro = [
+    cam3[0]*localOrig[0] + cam3[1]*localOrig[1] + cam3[2]*localOrig[2],
+    cam3[3]*localOrig[0] + cam3[4]*localOrig[1] + cam3[5]*localOrig[2],
+    cam3[6]*localOrig[0] + cam3[7]*localOrig[1] + cam3[8]*localOrig[2]
+  ];
+  const cy = Math.cos(wandYaw), sy = Math.sin(wandYaw);
+  const cp = Math.cos(wandPitch), sp = Math.sin(wandPitch);
+  const localDir = [-sy*cp, sp, -cy*cp];
+  const rd = [
+    cam3[0]*localDir[0] + cam3[1]*localDir[1] + cam3[2]*localDir[2],
+    cam3[3]*localDir[0] + cam3[4]*localDir[1] + cam3[5]*localDir[2],
+    cam3[6]*localDir[0] + cam3[7]*localDir[1] + cam3[8]*localDir[2]
+  ];
+
+  const visiblePanels = [PANELS.main, PANELS.dock];
+  if (showBrowserPanel) visiblePanels.push(PANELS.browser);
+  if (showKeyboard) visiblePanels.push(PANELS.keyboard);
+
+  let bestHit = null, bestPanel = null;
+  for (const p of visiblePanels) {
+    const res = raycastPanel(p, ro, rd);
+    if (res && (!bestHit || res.t < bestHit.t)) { bestHit = res; bestPanel = p; }
+  }
+
+  let newHover = null;
+  if (bestHit && bestPanel) {
+    for (let i = bestPanel.hits.length - 1; i >= 0; i--) {
+      const h = bestPanel.hits[i];
+      if (bestHit.u >= h.x && bestHit.u <= h.x + h.w && bestHit.v >= h.y && bestHit.v <= h.y + h.h) {
+        newHover = { panel: bestPanel, id: h.id, u: bestHit.u, v: bestHit.v, action: h.action };
+        break;
+      }
+    }
+  }
+  if ((hoveredTarget?.id || null) !== (newHover?.id || null)) {
+    if (hoveredTarget) hoveredTarget.panel.dirty = true;
+    if (newHover) newHover.panel.dirty = true;
+  }
+  hoveredTarget = newHover;
+
+  if (PANELS.main.dirty) paintMainPanel();
+  if (showBrowserPanel && PANELS.browser.dirty) paintBrowserPanel();
+  if (PANELS.dock.dirty) paintDockPanel();
+  if (showKeyboard && PANELS.keyboard.dirty) paintKeyboardPanel();
+
+  const rayEnd = bestHit ? bestHit.hit : [ro[0] + rd[0]*3.2, ro[1] + rd[1]*3.2, ro[2] + rd[2]*3.2];
+  const isSbs = document.getElementById('sbsMode').value === 'sbs';
+  const ipdMeters = Number(document.getElementById('ipdRange').value || 6) * 0.005;
+  const sceneIdx = currentScenario === 'aurora' ? 0 : currentScenario === 'sunset' ? 1 : currentScenario === 'space' ? 2 : 3;
+
+  const drawEye = (vx, vw, vh, eyeX) => {
+    gl.viewport(vx, 0, vw, vh);
+    const fov = 1.22, aspect = vw / vh;
+    const proj = perspective(fov, aspect, 0.05, 50.0);
+    const view = buildViewMat4(cam3, eyeX);
+    const vp = mulMat4(proj, view);
+
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(bgProg);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bgBuf);
+    const aBg = gl.getAttribLocation(bgProg, 'aPos');
+    gl.enableVertexAttribArray(aBg);
+    gl.vertexAttribPointer(aBg, 2, gl.FLOAT, false, 0, 0);
+    gl.uniformMatrix3fv(gl.getUniformLocation(bgProg, 'uInvCam'), false, new Float32Array([
+      cam3[0], cam3[3], cam3[6], cam3[1], cam3[4], cam3[7], cam3[2], cam3[5], cam3[8]
+    ]));
+    const th = Math.tan(fov / 2);
+    gl.uniform2f(gl.getUniformLocation(bgProg, 'uTanHalfFov'), th * aspect, th);
+    gl.uniform1f(gl.getUniformLocation(bgProg, 'uTime'), ts * 0.001);
+    gl.uniform1i(gl.getUniformLocation(bgProg, 'uScene'), sceneIdx);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(panelProg);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    const aPos = gl.getAttribLocation(panelProg, 'aPos');
+    const aUv  = gl.getAttribLocation(panelProg, 'aUv');
+    gl.enableVertexAttribArray(aPos);
+    gl.enableVertexAttribArray(aUv);
+    gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 20, 0);
+    gl.vertexAttribPointer(aUv,  2, gl.FLOAT, false, 20, 12);
+
+    for (const p of visiblePanels) {
+      const mvp = mulMat4(vp, buildPanelModel4(p));
+      gl.uniformMatrix4fv(gl.getUniformLocation(panelProg, 'uMvp'), false, mvp);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, p.tex);
+      gl.uniform1i(gl.getUniformLocation(panelProg, 'uTex'), 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(lineProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, 'uVp'), false, vp);
+    gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([ro[0], ro[1], ro[2], rayEnd[0], rayEnd[1], rayEnd[2]]), gl.DYNAMIC_DRAW);
+    const aLP = gl.getAttribLocation(lineProg, 'aPos');
+    gl.enableVertexAttribArray(aLP);
+    gl.vertexAttribPointer(aLP, 3, gl.FLOAT, false, 0, 0);
+    gl.uniform4f(gl.getUniformLocation(lineProg, 'uColor'), 0.88, 0.96, 1.0, 0.9);
+    gl.drawArrays(gl.LINES, 0, 2);
+
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rayEnd), gl.DYNAMIC_DRAW);
+    gl.uniform4f(gl.getUniformLocation(lineProg, 'uColor'), hoveredTarget ? 0.18 : 1.0, hoveredTarget ? 0.85 : 1.0, hoveredTarget ? 0.75 : 1.0, 1.0);
+    gl.drawArrays(gl.POINTS, 0, 1);
+  };
+
+  if (isSbs) {
+    const hw = Math.floor(rw / 2);
+    drawEye(0, hw, rh, -ipdMeters);
+    drawEye(hw, rw - hw, rh, ipdMeters);
+  } else {
+    drawEye(0, rw, rh, 0);
+  }
+  requestAnimationFrame(renderLoop);
+}
+
+loadProfile();
+renderBindings();
+refreshGamepads();
+renderCarousel();
+if (window.NativeBridge) {
+  window.NativeBridge.requestInstalledApps();
+} else {
+  window.onInstalledApps([
+    { pkg: 'com.demo.grannyvr', name: 'Granny VR', isVr: true, runtime: 'OpenXR · Meta Quest', icon: '' },
+    { pkg: 'com.google.android.youtube', name: 'YouTube', isVr: false, runtime: 'Android 2D', icon: '' }
+  ]);
+}
+</script>
+</body>
+</html>
