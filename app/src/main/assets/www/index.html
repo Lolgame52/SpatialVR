@@ -146,7 +146,7 @@
 <body>
 
 <div class="topbar">
-  <div class="logo"><div class="logo-dot"></div>SpatialVR <span style="font-size:12px;color:var(--accent);">v7</span></div>
+  <div class="logo"><div class="logo-dot"></div>SpatialVR <span style="font-size:12px;color:var(--accent);">v8</span></div>
   <button class="pill-btn" onclick="pickApk()">+ Добавить APK</button>
 </div>
 
@@ -380,6 +380,8 @@ let show3DAlert = false;
 let kbLang = 'ru';
 let kbTarget = 'url';
 let browserUrlText = 'https://www.google.com';
+let browserVrDetected = false;
+window.on3DBrowserVrDetected = function(flag) { browserVrDetected = !!flag; PANELS.browser.dirty = true; };
 let libPage = 0;
 let batteryPct = 100;
 
@@ -1161,9 +1163,9 @@ function paintBrowserPanel() {
   });
   drawPanelButton(p, 'b_up',   736, 14, 52, 46, '▲', false, () => { window.NativeBridge && window.NativeBridge.browserScroll(-300); });
   drawPanelButton(p, 'b_dn',   794, 14, 52, 46, '▼', false, () => { window.NativeBridge && window.NativeBridge.browserScroll(300); });
-  drawPanelButton(p, 'b_gg',   854, 14, 152, 46, 'Google', false, () => {
-    browserUrlText = 'https://www.google.com';
-    window.NativeBridge && window.NativeBridge.browserNavigate(browserUrlText);
+  drawPanelButton(p, 'b_vr',   854, 14, 152, 46, browserVrDetected ? '🥽 В VR!' : '🥽 В VR', browserVrDetected, () => {
+    exit3DRoom();
+    if (window.NativeBridge) window.NativeBridge.launchStoreGame(browserUrlText);
   });
 
   const vx = 16, vy = 70, vw = p.cw - 32, vh = p.ch - 86;

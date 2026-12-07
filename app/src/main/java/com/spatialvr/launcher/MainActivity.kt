@@ -62,6 +62,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var apkPatcher: ApkPatcherManager
     private lateinit var gameStore: GameStoreManager
     private lateinit var gameWebView: WebView
+    private var xrBridgeJsCache: String = ""
     private lateinit var handTracker: SpatialHandTracker
     private lateinit var phoneSensorManager: SensorManager
 
@@ -156,6 +157,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         appCatalog = AppCatalogManager(this)
         apkPatcher = ApkPatcherManager(this)
         gameStore = GameStoreManager(this)
+        xrBridgeJsCache = try { assets.open("www/spatial_xr_bridge.js").bufferedReader().use { it.readText() } } catch (_: Exception) { "" }
         phoneSensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         headSensor = phoneSensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
             ?: phoneSensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
@@ -183,6 +185,15 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     val safeUrl = (url ?: "").replace("'", "")
                     webView.post {
                         webView.evaluateJavascript("window.on3DBrowserUrl && window.on3DBrowserUrl('$safeUrl');", null)
+                    }
+                    // Проверяем, есть ли на открытом сайте WebXR / Unity WebGL / A-Frame VR-контент
+                    view?.evaluateJavascript(
+                        "(function(){return !!(document.querySelector('a-scene')||document.querySelector('canvas#unity-canvas')||window.createUnityInstance||document.body.innerText.match(/Enter VR|WebXR|VR Mode/i));})();"
+                    ) { res ->
+                        val isVrSite = (res == "true")
+                        webView.post {
+                            webView.evaluateJavascript("window.on3DBrowserVrDetected && window.on3DBrowserVrDetected($isVrSite);", null)
+                        }
                     }
                 }
             }
@@ -227,10 +238,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     val uri = request?.url ?: return null
                     return gameStore.interceptGameRequest(uri) ?: super.shouldInterceptRequest(view, request)
                 }
+                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                    if (xrBridgeJsCache.isNotEmpty()) view?.evaluateJavascript(xrBridgeJsCache, null)
+                }
                 override fun onPageFinished(view: WebView?, url: String?) {
-                    // Внедряем аккуратную кнопку возврата в SpatialVR поверх запущенной веб-игры
-                    val exitOverlayJs = "(function(){if(document.getElementById('svr_exit'))return;var b=document.createElement('button');b.id='svr_exit';b.textContent='✕ SpatialVR';b.style.cssText='position:fixed;top:10px;left:10px;z-index:999999;background:rgba(7,12,24,0.82);color:#2dd4bf;border:1px solid #2dd4bf;border-radius:99px;padding:7px 14px;font:700 13px sans-serif;';b.onclick=function(){window.SpatialGameBridge&&window.SpatialGameBridge.closeGame();};document.body.appendChild(b);})();"
-                    view?.evaluateJavascript(exitOverlayJs, null)
+                    if (xrBridgeJsCache.isNotEmpty()) view?.evaluateJavascript(xrBridgeJsCache, null)
                 }
             }
             webChromeClient = WebChromeClient()
@@ -251,7 +263,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         handTracker = SpatialHandTracker(this, this) { handsJson ->
             runOnUiThread {
-                webView.evaluateJavascript("window.onNativeHands && window.onNativeHands($handsJson);", null)
+                if (gameWebView.visibility == View.VISIBLE) {
+                    gameWebView.evaluateJavascript("window.onSpatialGameHands && window.onSpatialGameHands($handsJson);", null)
+                } else {
+                    webView.evaluateJavascript("window.onNativeHands && window.onNativeHands($handsJson);", null)
+                }
             }
         }
 
@@ -383,12 +399,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val now = System.currentTimeMillis()
         if (now - lastSensorPushMs >= 16L) {
             lastSensorPushMs = now
-            val js = "window.onNativeHeadMatrix && window.onNativeHeadMatrix([" +
-                "${glCamMat[0]},${glCamMat[1]},${glCamMat[2]}," +
-                "${glCamMat[3]},${glCamMat[4]},${glCamMat[5]}," +
-                "${glCamMat[6]},${glCamMat[7]},${glCamMat[8]}]," +
-                "$padGyroX,$padGyroY,$padGyroZ);"
-            webView.post { webView.evaluateJavascript(js, null) }
+            val matArr = "[${glCamMat[0]},${glCamMat[1]},${glCamMat[2]},${glCamMat[3]},${glCamMat[4]},${glCamMat[5]},${glCamMat[6]},${glCamMat[7]},${glCamMat[8]}]"
+            webView.post {
+                if (gameWebView.visibility == View.VISIBLE) {
+                    gameWebView.evaluateJavascript("window.onSpatialGameHead && window.onSpatialGameHead($matArr);", null)
+                } else {
+                    webView.evaluateJavascript("window.onNativeHeadMatrix && window.onNativeHeadMatrix($matArr,$padGyroX,$padGyroY,$padGyroZ);", null)
+                }
+            }
         }
     }
 
@@ -409,15 +427,25 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 webView.post { webView.evaluateJavascript(js, null) }
                 return true
             } else {
-                val js = "window.onNativeGamepadButton && window.onNativeGamepadButton(${event.keyCode}, '$codeName', true);"
-                webView.post { webView.evaluateJavascript(js, null) }
+                webView.post {
+                    if (gameWebView.visibility == View.VISIBLE) {
+                        gameWebView.evaluateJavascript("window.onSpatialGameButton && window.onSpatialGameButton('$codeName', true);", null)
+                    } else {
+                        webView.evaluateJavascript("window.onNativeGamepadButton && window.onNativeGamepadButton(${event.keyCode}, '$codeName', true);", null)
+                    }
+                }
             }
         } else if (isFromPad && event.action == KeyEvent.ACTION_UP) {
             val codeName = KeyEvent.keyCodeToString(event.keyCode)
                 .removePrefix("KEYCODE_BUTTON_")
                 .removePrefix("KEYCODE_")
-            val js = "window.onNativeGamepadButton && window.onNativeGamepadButton(${event.keyCode}, '$codeName', false);"
-            webView.post { webView.evaluateJavascript(js, null) }
+            webView.post {
+                if (gameWebView.visibility == View.VISIBLE) {
+                    gameWebView.evaluateJavascript("window.onSpatialGameButton && window.onSpatialGameButton('$codeName', false);", null)
+                } else {
+                    webView.evaluateJavascript("window.onNativeGamepadButton && window.onNativeGamepadButton(${event.keyCode}, '$codeName', false);", null)
+                }
+            }
         }
         return super.dispatchKeyEvent(event)
     }
@@ -443,8 +471,13 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 val ly = event.getAxisValue(MotionEvent.AXIS_Y)
                 val rx = event.getAxisValue(MotionEvent.AXIS_Z)
                 val ry = event.getAxisValue(MotionEvent.AXIS_RZ)
-                val js = "window.onNativeAxes && window.onNativeAxes($lx,$ly,$rx,$ry,$l2,$r2);"
-                webView.post { webView.evaluateJavascript(js, null) }
+                webView.post {
+                    if (gameWebView.visibility == View.VISIBLE) {
+                        gameWebView.evaluateJavascript("window.onSpatialGameAxes && window.onSpatialGameAxes($lx,$ly,$rx,$ry);", null)
+                    } else {
+                        webView.evaluateJavascript("window.onNativeAxes && window.onNativeAxes($lx,$ly,$rx,$ry,$l2,$r2);", null)
+                    }
+                }
             }
         }
         return super.dispatchGenericMotionEvent(event)
@@ -665,8 +698,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         @JavascriptInterface
         fun launchStoreGame(url: String) {
             runOnUiThread {
+                isBrowserStreaming = false
+                mainHandler.removeCallbacks(browserCaptureRunnable)
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 applyFullscreen(true)
+                if (envSetupManager.isReady()) {
+                    handTracker.initialize(envSetupManager.getModelFile())
+                    handTracker.start()
+                }
                 gameWebView.visibility = View.VISIBLE
                 gameWebView.loadUrl(url)
             }

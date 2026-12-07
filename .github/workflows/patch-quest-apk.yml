@@ -1,0 +1,61 @@
+name: Cloud Patch Quest APK for Monado (with Manifest queries)
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'Прямая ссылка на Quest APK (например из Releases)'
+        required: true
+        type: string
+
+jobs:
+  patch-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Install apktool and download Khronos OpenXR Loader
+        run: |
+          sudo apt-get update && sudo apt-get install -y wget unzip
+          wget -q https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar -O apktool.jar
+          wget -q https://repo1.maven.org/maven2/org/khronos/openxr/openxr_loader_for_android/1.0.34/openxr_loader_for_android-1.0.34.aar -O loader.aar
+          unzip -j loader.aar 'prefab/modules/openxr_loader/libs/android.arm64-v8a/libopenxr_loader.so' -d khronos/
+      - name: Download, Patch Manifest + OpenXR Loader, Rebuild & Sign
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+        run: |
+          wget -L "$APK_URL" -O input.apk
+          java -jar apktool.jar d -f input.apk -o unpacked
+          python3 - << 'EOF'
+          from pathlib import Path
+          m = Path("unpacked/AndroidManifest.xml")
+          txt = m.read_text(encoding="utf-8")
+          queries_block = '''
+            <uses-permission android:name="org.khronos.openxr.permission.OPENXR"/>
+            <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM"/>
+            <queries>
+              <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker"/>
+              <intent>
+                <action android:name="org.khronos.openxr.OpenXRRuntimeService"/>
+              </intent>
+            </queries>
+          '''
+          if "org.khronos.openxr.runtime_broker" not in txt:
+              txt = txt.replace("<application", queries_block + "
+    <application", 1)
+              m.write_text(txt, encoding="utf-8")
+              print("Injected Monado <queries> into AndroidManifest.xml!")
+          EOF
+          mkdir -p unpacked/lib/arm64-v8a
+          cp khronos/libopenxr_loader.so unpacked/lib/arm64-v8a/libopenxr_loader.so
+          java -jar apktool.jar b unpacked -o rebuilt.apk
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -p -f 4 rebuilt.apk aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks app/src/main/assets/patch/spatialvr_patch.p12 --ks-type PKCS12 --ks-pass pass:spatialvr --out patched_monado_manifest.apk aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Patched-Quest-APK-Monado
+          path: patched_monado_manifest.apk
