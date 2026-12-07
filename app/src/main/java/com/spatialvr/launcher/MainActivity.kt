@@ -28,7 +28,10 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebViewClient
+import android.view.View
 import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -57,6 +60,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var envSetupManager: EnvSetupManager
     private lateinit var appCatalog: AppCatalogManager
     private lateinit var apkPatcher: ApkPatcherManager
+    private lateinit var gameStore: GameStoreManager
+    private lateinit var gameWebView: WebView
     private lateinit var handTracker: SpatialHandTracker
     private lateinit var phoneSensorManager: SensorManager
 
@@ -99,6 +104,29 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    private val webZipPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            lifecycleScope.launch {
+                val res = gameStore.importLocalWebZip(uri) { pct, stage ->
+                    val s = stage.replace("'", "")
+                    runOnUiThread { webView.evaluateJavascript("window.onStoreProgress && window.onStoreProgress($pct, '$s');", null) }
+                }
+                runOnUiThread {
+                    if (res.isSuccess) {
+                        val listJson = gameStore.getInstalledStoreGamesJson()
+                        webView.evaluateJavascript("window.onStoreInstalledList && window.onStoreInstalledList($listJson);", null)
+                        webView.evaluateJavascript("window.onStoreDone && window.onStoreDone(true);", null)
+                    } else {
+                        val err = (res.exceptionOrNull()?.message ?: "Ошибка импорта").replace("'", "")
+                        webView.evaluateJavascript("window.onStoreError && window.onStoreError('$err');", null)
+                    }
+                }
+            }
+        }
+    }
+
     private val apkPickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -127,6 +155,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         envSetupManager = EnvSetupManager(this)
         appCatalog = AppCatalogManager(this)
         apkPatcher = ApkPatcherManager(this)
+        gameStore = GameStoreManager(this)
         phoneSensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         headSensor = phoneSensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
             ?: phoneSensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
@@ -138,6 +167,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             layoutParams = FrameLayout.LayoutParams(BROWSER_W, BROWSER_H)
             isFocusable = false
             isFocusableInTouchMode = false
+            translationX = -4000f
             setInitialScale(100)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -178,6 +208,45 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             addJavascriptInterface(NativeBridge(), "NativeBridge")
         }
         root.addView(webView)
+
+        // 3) Выделенный полноэкранный WebView для запуска WebGL / Unity WebGL (.unityweb) игр из Магазина
+        gameWebView = WebView(this).apply {
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.allowFileAccess = true
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                    val uri = request?.url ?: return null
+                    return gameStore.interceptGameRequest(uri) ?: super.shouldInterceptRequest(view, request)
+                }
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    // Внедряем аккуратную кнопку возврата в SpatialVR поверх запущенной веб-игры
+                    val exitOverlayJs = "(function(){if(document.getElementById('svr_exit'))return;var b=document.createElement('button');b.id='svr_exit';b.textContent='✕ SpatialVR';b.style.cssText='position:fixed;top:10px;left:10px;z-index:999999;background:rgba(7,12,24,0.82);color:#2dd4bf;border:1px solid #2dd4bf;border-radius:99px;padding:7px 14px;font:700 13px sans-serif;';b.onclick=function(){window.SpatialGameBridge&&window.SpatialGameBridge.closeGame();};document.body.appendChild(b);})();"
+                    view?.evaluateJavascript(exitOverlayJs, null)
+                }
+            }
+            webChromeClient = WebChromeClient()
+            addJavascriptInterface(object {
+                @JavascriptInterface
+                fun closeGame() {
+                    runOnUiThread {
+                        gameWebView.loadUrl("about:blank")
+                        gameWebView.visibility = View.GONE
+                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        applyFullscreen(false)
+                    }
+                }
+            }, "SpatialGameBridge")
+        }
+        root.addView(gameWebView)
         setContentView(root)
 
         handTracker = SpatialHandTracker(this, this) { handsJson ->
@@ -535,6 +604,73 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         @JavascriptInterface
         fun installPatchedApk(): Boolean = apkPatcher.installPatchedApk()
+
+        @JavascriptInterface
+        fun getStoreRepo(): String = gameStore.getStoreRepo()
+
+        @JavascriptInterface
+        fun setStoreRepo(repo: String) { gameStore.setStoreRepo(repo) }
+
+        @JavascriptInterface
+        fun fetchStoreCatalog() {
+            lifecycleScope.launch {
+                try {
+                    val json = gameStore.fetchCatalogJson()
+                    runOnUiThread { webView.evaluateJavascript("window.onStoreCatalog && window.onStoreCatalog($json);", null) }
+                } catch (e: Exception) {
+                    val err = (e.message ?: "Ошибка загрузки магазина").replace("'", "")
+                    runOnUiThread { webView.evaluateJavascript("window.onStoreCatalogError && window.onStoreCatalogError('$err');", null) }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun requestInstalledStoreGames() {
+            val json = gameStore.getInstalledStoreGamesJson()
+            runOnUiThread { webView.evaluateJavascript("window.onStoreInstalledList && window.onStoreInstalledList($json);", null) }
+        }
+
+        @JavascriptInterface
+        fun downloadStoreGame(gameJson: String) {
+            lifecycleScope.launch {
+                val res = gameStore.downloadAndInstallGame(gameJson) { pct, stage ->
+                    val s = stage.replace("'", "")
+                    runOnUiThread { webView.evaluateJavascript("window.onStoreProgress && window.onStoreProgress($pct, '$s');", null) }
+                }
+                runOnUiThread {
+                    if (res.isSuccess) {
+                        val listJson = gameStore.getInstalledStoreGamesJson()
+                        webView.evaluateJavascript("window.onStoreInstalledList && window.onStoreInstalledList($listJson);", null)
+                        webView.evaluateJavascript("window.onStoreDone && window.onStoreDone(true);", null)
+                    } else {
+                        val err = (res.exceptionOrNull()?.message ?: "Ошибка скачивания").replace("'", "")
+                        webView.evaluateJavascript("window.onStoreError && window.onStoreError('$err');", null)
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun importLocalWebZip() {
+            runOnUiThread { webZipPickerLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }
+        }
+
+        @JavascriptInterface
+        fun deleteStoreGame(id: String) {
+            gameStore.deleteStoreGame(id)
+            val json = gameStore.getInstalledStoreGamesJson()
+            runOnUiThread { webView.evaluateJavascript("window.onStoreInstalledList && window.onStoreInstalledList($json);", null) }
+        }
+
+        @JavascriptInterface
+        fun launchStoreGame(url: String) {
+            runOnUiThread {
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                applyFullscreen(true)
+                gameWebView.visibility = View.VISIBLE
+                gameWebView.loadUrl(url)
+            }
+        }
 
         @JavascriptInterface
         fun getBatteryLevel(): Int {

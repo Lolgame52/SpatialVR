@@ -146,7 +146,7 @@
 <body>
 
 <div class="topbar">
-  <div class="logo"><div class="logo-dot"></div>SpatialVR <span style="font-size:12px;color:var(--accent);">v6</span></div>
+  <div class="logo"><div class="logo-dot"></div>SpatialVR <span style="font-size:12px;color:var(--accent);">v7</span></div>
   <button class="pill-btn" onclick="pickApk()">+ Добавить APK</button>
 </div>
 
@@ -188,10 +188,36 @@
     <div class="filter-bar">
       <input class="search-input" id="libSearch" placeholder="Поиск приложений..." oninput="renderLibrary()" />
       <button class="pill-btn accent" id="fltAll" onclick="setLibFilter('all')">Все</button>
+      <button class="pill-btn" id="fltStore" onclick="setLibFilter('store')">Из магазина</button>
       <button class="pill-btn" id="fltVr" onclick="setLibFilter('vr')">Quest VR</button>
       <button class="pill-btn" id="flt2d" onclick="setLibFilter('2d')">Android</button>
     </div>
     <div class="apps-grid" id="appsGrid"></div>
+  </section>
+
+  <!-- МАГАЗИН ИГР ИЗ GITHUB -->
+  <section id="view-store" class="tab-view">
+    <div class="row" style="flex-wrap:wrap;">
+      <div style="flex:1;min-width:170px;">
+        <strong>GitHub Магазин игр</strong>
+        <div style="font-size:11px;color:var(--muted);">Репозиторий с папкой games/ и catalog.json</div>
+      </div>
+      <input id="storeRepoInput" class="search-input" style="max-width:220px;padding:7px 10px;font-size:12px;" value="Lolgame52/SpatialVR-Store" />
+      <button class="pill-btn accent" onclick="refreshStore()">Обновить</button>
+    </div>
+    <div class="row">
+      <div>
+        <strong>Импорт веб-игры (.zip)</strong>
+        <div style="font-size:11px;color:var(--muted);">Например gtagweb-main.zip прямо из Download</div>
+      </div>
+      <button class="pill-btn accent" onclick="importWebZip()">+ Выбрать ZIP</button>
+    </div>
+    <div id="storeProgBox" class="row" style="display:none;flex-direction:column;align-items:stretch;">
+      <div id="storeStage" style="font-size:12px;color:var(--accent);">Загрузка...</div>
+      <div class="p-track" style="width:100%;"><div id="storeFill" class="p-fill"></div></div>
+    </div>
+    <div id="storeStatus" style="font-size:12px;color:var(--muted);margin:8px 4px;">Нажмите «Обновить» для загрузки каталога с GitHub.</div>
+    <div id="storeList"></div>
   </section>
 
   <section id="view-controls" class="tab-view">
@@ -265,10 +291,11 @@
   </section>
 </div>
 
-<div class="bottom-nav">
+<div class="bottom-nav" style="max-width:460px;">
   <button class="active" id="nav-home" onclick="switchTab('home')">Главная</button>
-  <button id="nav-library" onclick="switchTab('library')">Библиотека</button>
-  <button id="nav-controls" onclick="switchTab('controls')">Управление</button>
+  <button id="nav-library" onclick="switchTab('library')">Библ.</button>
+  <button id="nav-store" onclick="switchTab('store')">Магазин</button>
+  <button id="nav-controls" onclick="switchTab('controls')">Управл.</button>
   <button id="nav-optics" onclick="switchTab('optics')">VRBox</button>
 </div>
 
@@ -335,6 +362,8 @@ const HAND_CONNECTIONS = [
 let bindings = JSON.parse(JSON.stringify(DEFAULT_BINDINGS));
 let listeningAction = null;
 let installedApps = [];
+let installedStoreGames = [];
+let storeCatalog = [];
 const iconImages = new Map();
 let carouselIndex = 0;
 let libFilter = 'all';
@@ -381,9 +410,15 @@ function switchTab(id) {
   document.getElementById('view-' + id).classList.add('active');
   document.getElementById('nav-' + id).classList.add('active');
   if (id === 'controls') refreshGamepads();
+  if (id === 'store') refreshStore();
 }
 function getCarouselItems() {
+  const storeMapped = installedStoreGames.map(g => ({
+    pkg: '__STORE__' + g.id, name: g.title, isVr: true, isStore: true,
+    launchUrl: g.launchUrl, runtime: 'Из магазина · WebGL VR', icon: g.icon || ''
+  }));
   return [{ pkg: '__ROOM__', name: '3D-комната SpatialVR', isVr: true, runtime: 'HD 3D-браузер · 3D-модели в руке', icon: '' }]
+    .concat(storeMapped)
     .concat(installedApps);
 }
 function renderCarousel() {
@@ -402,6 +437,7 @@ function stepCarousel(d) { carouselIndex += d; renderCarousel(); }
 
 function openAppSmart(app) {
   if (app.pkg === '__ROOM__') { enter3DRoom(); return; }
+  if (app.isStore && app.launchUrl) { if (window.NativeBridge) window.NativeBridge.launchStoreGame(app.launchUrl); return; }
   if (app.isVr && !monadoInstalled) {
     pendingQuestApp = app;
     if (vrActive) {
@@ -424,17 +460,23 @@ function launchSelectedCarousel() { openAppSmart(getCarouselItems()[carouselInde
 
 function setLibFilter(f) {
   libFilter = f;
-  ['All','Vr','2d'].forEach(k => document.getElementById('flt'+k).classList.remove('accent'));
-  document.getElementById(f==='all'?'fltAll':f==='vr'?'fltVr':'flt2d').classList.add('accent');
+  ['All','Store','Vr','2d'].forEach(k => document.getElementById('flt'+k).classList.remove('accent'));
+  document.getElementById(f==='all'?'fltAll':f==='store'?'fltStore':f==='vr'?'fltVr':'flt2d').classList.add('accent');
   renderLibrary();
 }
 function renderLibrary() {
   const q = (document.getElementById('libSearch').value || '').toLowerCase();
   const grid = document.getElementById('appsGrid');
   grid.innerHTML = '';
-  installedApps.filter(a => {
-    if (libFilter === 'vr' && !a.isVr) return false;
-    if (libFilter === '2d' && a.isVr) return false;
+  const storeItems = installedStoreGames.map(g => ({
+    pkg: '__STORE__' + g.id, storeId: g.id, name: g.title, isVr: true, isStore: true,
+    launchUrl: g.launchUrl, icon: g.icon || ''
+  }));
+  const allList = storeItems.concat(installedApps);
+  allList.filter(a => {
+    if (libFilter === 'store' && !a.isStore) return false;
+    if (libFilter === 'vr' && (!a.isVr || a.isStore)) return false;
+    if (libFilter === '2d' && (a.isVr || a.isStore)) return false;
     return a.name.toLowerCase().includes(q);
   }).forEach(app => {
     const div = document.createElement('div');
@@ -443,7 +485,7 @@ function renderLibrary() {
     div.innerHTML = `
       ${app.icon ? `<img src="${app.icon}" />` : '<div style="font-size:32px;">📱</div>'}
       <div class="name">${app.name}</div>
-      <div style="font-size:10px;color:${app.isVr ? 'var(--accent)' : 'var(--muted)'};">${app.isVr ? 'Quest VR' : 'Android'}</div>
+      <div style="font-size:10px;color:${app.isStore ? '#38bdf8' : app.isVr ? 'var(--accent)' : 'var(--muted)'};">${app.isStore ? 'Магазин' : app.isVr ? 'Quest VR' : 'Android'}</div>
     `;
     grid.appendChild(div);
   });
@@ -1389,6 +1431,82 @@ function renderLoop(ts) {
   requestAnimationFrame(renderLoop);
 }
 
+
+// ==================== МАГАЗИН ИГР (GITHUB + ЛОКАЛЬНЫЙ ZIP) ====================
+function refreshStore() {
+  const repo = document.getElementById('storeRepoInput').value.trim();
+  document.getElementById('storeStatus').textContent = 'Загрузка каталога из ' + repo + '...';
+  if (window.NativeBridge) {
+    window.NativeBridge.setStoreRepo(repo);
+    window.NativeBridge.fetchStoreCatalog();
+  }
+}
+function importWebZip() {
+  if (window.NativeBridge) window.NativeBridge.importLocalWebZip();
+}
+window.onStoreInstalledList = function(list) {
+  installedStoreGames = Array.isArray(list) ? list : [];
+  renderCarousel();
+  renderLibrary();
+  renderStoreList();
+};
+window.onStoreCatalog = function(data) {
+  storeCatalog = (data && Array.isArray(data.games)) ? data.games : [];
+  document.getElementById('storeStatus').textContent = storeCatalog.length
+    ? ('Найдено игр в магазине: ' + storeCatalog.length)
+    : 'В каталоге пока нет игр.';
+  renderStoreList();
+};
+window.onStoreCatalogError = function(msg) {
+  document.getElementById('storeStatus').textContent = 'Каталог GitHub недоступен: ' + msg + ' (вы можете загрузить ZIP локально кнопкой выше).';
+};
+window.onStoreProgress = function(pct, stage) {
+  document.getElementById('storeProgBox').style.display = 'flex';
+  document.getElementById('storeFill').style.width = pct + '%';
+  document.getElementById('storeStage').textContent = stage + ' (' + pct + '%)';
+};
+window.onStoreDone = function() {
+  document.getElementById('storeFill').style.width = '100%';
+  document.getElementById('storeStage').textContent = 'Готово! Игра появилась в Библиотеке → «Из магазина».';
+  setTimeout(() => { document.getElementById('storeProgBox').style.display = 'none'; }, 2400);
+};
+window.onStoreError = function(msg) {
+  document.getElementById('storeProgBox').style.display = 'flex';
+  document.getElementById('storeStage').textContent = 'Ошибка: ' + msg;
+};
+function renderStoreList() {
+  const host = document.getElementById('storeList');
+  if (!host) return;
+  host.innerHTML = '';
+  const installedIds = new Set(installedStoreGames.map(g => g.id));
+  storeCatalog.forEach((g, idx) => {
+    const isInst = installedIds.has(g.id);
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
+        ${g.iconUrl ? `<img src="${g.iconUrl}" style="width:48px;height:48px;border-radius:12px;object-fit:cover;" />` : '<div style="font-size:32px;">🎮</div>'}
+        <div style="min-width:0;">
+          <strong>${g.title}</strong>
+          <div style="font-size:12px;color:var(--muted);">${g.desc || 'WebGL VR игра'}</div>
+        </div>
+      </div>
+      ${isInst
+        ? `<button class="pill-btn accent" onclick="playStoreById('${g.id}')">Играть</button>`
+        : `<button class="pill-btn accent" onclick="downloadStoreIdx(${idx})">Скачать</button>`}
+    `;
+    host.appendChild(row);
+  });
+}
+function downloadStoreIdx(idx) {
+  const g = storeCatalog[idx];
+  if (g && window.NativeBridge) window.NativeBridge.downloadStoreGame(JSON.stringify(g));
+}
+function playStoreById(id) {
+  const g = installedStoreGames.find(x => x.id === id);
+  if (g && window.NativeBridge) window.NativeBridge.launchStoreGame(g.launchUrl);
+}
+
 loadProfile();
 saveProfile();
 renderBindings();
@@ -1399,6 +1517,8 @@ if (window.NativeBridge) {
   document.getElementById('monadoBadge').textContent = monadoInstalled
     ? 'OpenXR Runtime (Monado): установлен ✓'
     : 'OpenXR Runtime (Monado): не установлен (Actions → Build Monado)';
+  if (window.NativeBridge.getStoreRepo) document.getElementById('storeRepoInput').value = window.NativeBridge.getStoreRepo();
+  window.NativeBridge.requestInstalledStoreGames();
   window.NativeBridge.requestInstalledApps();
 } else {
   document.getElementById('monadoBadge').textContent = 'Режим предпросмотра (ПК)';
