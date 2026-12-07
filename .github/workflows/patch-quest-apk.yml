@@ -1,10 +1,10 @@
-name: Cloud Patch Quest APK for Monado (with Manifest queries)
+name: Cloud Patch Quest APK for Monado
 
 on:
   workflow_dispatch:
     inputs:
       apk_url:
-        description: 'Прямая ссылка на Quest APK (например из Releases)'
+        description: 'Direct URL to Quest APK'
         required: true
         type: string
 
@@ -17,38 +17,27 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Install apktool and download Khronos OpenXR Loader
+      - name: Install apktool and Khronos OpenXR Loader
         run: |
           sudo apt-get update && sudo apt-get install -y wget unzip
           wget -q https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar -O apktool.jar
           wget -q https://repo1.maven.org/maven2/org/khronos/openxr/openxr_loader_for_android/1.0.34/openxr_loader_for_android-1.0.34.aar -O loader.aar
           unzip -j loader.aar 'prefab/modules/openxr_loader/libs/android.arm64-v8a/libopenxr_loader.so' -d khronos/
-      - name: Download, Patch Manifest + OpenXR Loader, Rebuild & Sign
+      - name: Patch Manifest + Loader and Sign
         env:
           APK_URL: ${{ inputs.apk_url }}
         run: |
           wget -L "$APK_URL" -O input.apk
           java -jar apktool.jar d -f input.apk -o unpacked
-          python3 - << 'EOF'
+          python3 -c '
           from pathlib import Path
           m = Path("unpacked/AndroidManifest.xml")
           txt = m.read_text(encoding="utf-8")
-          queries_block = '''
-            <uses-permission android:name="org.khronos.openxr.permission.OPENXR"/>
-            <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM"/>
-            <queries>
-              <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker"/>
-              <intent>
-                <action android:name="org.khronos.openxr.OpenXRRuntimeService"/>
-              </intent>
-            </queries>
-          '''
+          q = "<uses-permission android:name=\"org.khronos.openxr.permission.OPENXR\"/><uses-permission android:name=\"org.khronos.openxr.permission.OPENXR_SYSTEM\"/><queries><provider android:authorities=\"org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker\"/><intent><action android:name=\"org.khronos.openxr.OpenXRRuntimeService\"/></intent></queries>"
           if "org.khronos.openxr.runtime_broker" not in txt:
-              txt = txt.replace("<application", queries_block + "
-    <application", 1)
+              txt = txt.replace("<application", q + "\n<application", 1)
               m.write_text(txt, encoding="utf-8")
-              print("Injected Monado <queries> into AndroidManifest.xml!")
-          EOF
+          '
           mkdir -p unpacked/lib/arm64-v8a
           cp khronos/libopenxr_loader.so unpacked/lib/arm64-v8a/libopenxr_loader.so
           java -jar apktool.jar b unpacked -o rebuilt.apk
